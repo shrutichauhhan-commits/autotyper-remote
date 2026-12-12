@@ -423,6 +423,64 @@
       display: block;
     }
 
+    /* Image Paste / Dropzone for Coding Question */
+    .img-dropzone {
+      border: 1.5px dashed var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      background: var(--code-bg);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .img-dropzone.dragover {
+      border-color: var(--accent);
+      background: rgba(59, 130, 246, 0.1);
+    }
+    .img-drop-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .img-thumbs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .img-thumb {
+      position: relative;
+      width: 72px;
+      height: 54px;
+      border-radius: 6px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: #000;
+    }
+    .img-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .img-del {
+      position: absolute;
+      top: 2px;
+      right: 2px;
+      background: rgba(0, 0, 0, 0.78);
+      color: #fff;
+      border: none;
+      border-radius: 4px;
+      padding: 1px 5px;
+      font-size: 10px;
+      line-height: 1.2;
+      cursor: pointer;
+    }
+
     @media (max-width: 980px) {
       .arena-layout { grid-template-columns: 1fr; }
       .left-pane { border-right: none; border-bottom: 1px solid var(--border); }
@@ -452,7 +510,7 @@
     <div class="arena-layout">
       <!-- Left Pane: Question + Models + Test Cases -->
       <aside class="left-pane">
-        <div class="section-box">
+        <div class="section-box" id="questionSectionBox">
           <div class="section-title">
             <span>1. Coding Question &amp; Language</span>
             <select id="langSelect" style="width:auto; padding:4px 8px; font-size:12px;">
@@ -462,12 +520,24 @@
               <option value="javascript">JavaScript (Node)</option>
             </select>
           </div>
-          <textarea id="questionBox" style="min-height:175px; resize:vertical;" placeholder="Yahan apna coding question paste karo (LeetCode, CodeChef, HackerRank, GFG, ya koi bhi problem + sample test cases)..."></textarea>
+          <textarea id="questionBox" style="min-height:135px; resize:vertical;" placeholder="Question text paste karo YA seedha screenshot/image Ctrl+V karo..."></textarea>
+          <div class="img-dropzone" id="imgDropzone">
+            <div class="img-drop-head">
+              <span>📸 Screenshot: <strong>Ctrl+V</strong> paste, drag-drop, ya upload karo</span>
+              <div style="display:flex; gap:5px;">
+                <input type="file" id="qImageInput" accept="image/*" multiple style="display:none;" />
+                <button class="btn-sec btn-sm" id="uploadImgBtn" type="button" style="padding:3px 8px; font-size:11px;">📷 Upload</button>
+                <button class="btn-sec btn-sm" id="readImgBtn" type="button" style="padding:3px 8px; font-size:11px; display:none;">👁️ Read Image</button>
+                <button class="btn-sec btn-sm" id="clearImgsBtn" type="button" style="padding:3px 8px; font-size:11px; display:none;">🗑️ Clear</button>
+              </div>
+            </div>
+            <div class="img-thumbs" id="imgThumbs" style="display:none;"></div>
+          </div>
           <div style="display:flex; gap:8px; flex-wrap:wrap;">
             <button class="btn-primary" id="solveAllBtn" style="flex:1;">🚀 Solve with All AIs + Check Tests</button>
-            <button class="btn-sec btn-sm" id="extractTcBtn" title="Extract test cases from question">🧪 Extract Tests</button>
+            <button class="btn-sec btn-sm" id="extractTcBtn" title="Extract test cases from question/image">🧪 Extract Tests</button>
           </div>
-          <div id="arenaStatus" style="font-size:12px; color:var(--muted);">Ready. Paste a question &amp; click Solve.</div>
+          <div id="arenaStatus" style="font-size:12px; color:var(--muted);">Ready. Paste text or Ctrl+V a question screenshot &amp; click Solve.</div>
         </div>
 
         <div class="section-box">
@@ -796,16 +866,20 @@
         id: 'gemini',
         name: 'Gemini Flash',
         badge: 'Google Free',
-        run: async (prompt) => {
+        run: async (prompt, images = []) => {
           const key = getKey('gemini');
           if (!key) throw new Error('Gemini API Key missing (⚙️ Setup)');
           const models = ['gemini-flash-latest', 'gemini-3.1-flash-lite-preview'];
+          const parts = [
+            ...(images || []).map(img => ({ inline_data: { mime_type: img.mimeType, data: img.base64 } })),
+            { text: prompt }
+          ];
           let lastErr = 'Gemini failed';
           for (const m of models) {
             const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(key)}`, {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig: { temperature: 0.15 } })
+              body: JSON.stringify({ contents: [{ role: 'user', parts }], generationConfig: { temperature: 0.15 } })
             });
             const d = await r.json().catch(() => ({}));
             if (r.ok && d.candidates?.[0]?.content?.parts?.[0]?.text) {
@@ -863,9 +937,16 @@
         id: 'claude',
         name: 'Claude',
         badge: 'Anthropic / OpenRouter',
-        run: async (prompt) => {
+        run: async (prompt, images = []) => {
           const cKey = getKey('claude');
           if (cKey) {
+            const content = [
+              ...(images || []).map(img => ({
+                type: 'image',
+                source: { type: 'base64', media_type: img.mimeType, data: img.base64 }
+              })),
+              { type: 'text', text: prompt }
+            ];
             const r = await fetch('https://api.anthropic.com/v1/messages', {
               method: 'POST',
               headers: {
@@ -877,7 +958,7 @@
               body: JSON.stringify({
                 model: 'claude-3-5-haiku-latest',
                 max_tokens: 2048,
-                messages: [{ role: 'user', content: prompt }]
+                messages: [{ role: 'user', content }]
               })
             });
             const d = await r.json().catch(() => ({}));
@@ -949,6 +1030,112 @@
     let testCases = [];
     let ioContract = '';
     let aiResults = new Map(); // id -> { id, name, code, complexity, raw, error, testResults, score, breakdown }
+    let pastedImages = []; // [{ mimeType, base64, dataUrl }]
+    let imagesDirty = false;
+
+    const imgDropzone = document.getElementById('imgDropzone');
+    const imgThumbs = document.getElementById('imgThumbs');
+    const qImageInput = document.getElementById('qImageInput');
+    const readImgBtn = document.getElementById('readImgBtn');
+    const clearImgsBtn = document.getElementById('clearImgsBtn');
+
+    function compressImageFile(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('Image read failed'));
+        reader.onload = () => {
+          const img = new Image();
+          img.onerror = () => reject(new Error('Invalid image'));
+          img.onload = () => {
+            const maxDim = 1600;
+            let w = img.width;
+            let h = img.height;
+            if (w > maxDim || h > maxDim) {
+              if (w >= h) { h = Math.round((h * maxDim) / w); w = maxDim; }
+              else { w = Math.round((w * maxDim) / h); h = maxDim; }
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+            const mimeType = file.type === 'image/png' && file.size < 900000 ? 'image/png' : 'image/jpeg';
+            const dataUrl = canvas.toDataURL(mimeType, 0.88);
+            const base64 = dataUrl.split(',')[1];
+            resolve({ mimeType, base64, dataUrl });
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function renderImageThumbs() {
+      const hasImgs = pastedImages.length > 0;
+      imgThumbs.style.display = hasImgs ? 'flex' : 'none';
+      readImgBtn.style.display = hasImgs ? 'inline-block' : 'none';
+      clearImgsBtn.style.display = hasImgs ? 'inline-block' : 'none';
+      imgThumbs.innerHTML = '';
+      pastedImages.forEach((im, idx) => {
+        const wrap = document.createElement('div');
+        wrap.className = 'img-thumb';
+        wrap.innerHTML = `
+          <img src="${im.dataUrl}" alt="Question screenshot ${idx + 1}" title="Screenshot #${idx + 1}" />
+          <button class="img-del" type="button" data-img-del="${idx}">✕</button>
+        `;
+        imgThumbs.appendChild(wrap);
+      });
+      imgThumbs.querySelectorAll('button[data-img-del]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          pastedImages.splice(Number(btn.dataset.imgDel), 1);
+          renderImageThumbs();
+        });
+      });
+    }
+
+    async function addImageFiles(files) {
+      const imgs = Array.from(files || []).filter(f => f && f.type && f.type.startsWith('image/'));
+      if (imgs.length === 0) return false;
+      for (const f of imgs) {
+        try {
+          const item = await compressImageFile(f);
+          pastedImages.push(item);
+        } catch (e) {}
+      }
+      renderImageThumbs();
+      imagesDirty = true;
+      arenaStatus.textContent = `📸 ${pastedImages.length} screenshot(s) attached! Click "🚀 Solve" or "👁️ Read Image".`;
+      return true;
+    }
+
+    document.getElementById('uploadImgBtn').addEventListener('click', () => qImageInput.click());
+    qImageInput.addEventListener('change', async (e) => {
+      await addImageFiles(e.target.files);
+      qImageInput.value = '';
+    });
+    clearImgsBtn.addEventListener('click', () => {
+      pastedImages = [];
+      renderImageThumbs();
+    });
+
+    // Ctrl+V paste support anywhere inside Coding Solver view
+    document.addEventListener('paste', async (e) => {
+      if (!arenaView.classList.contains('active')) return;
+      const items = Array.from(e.clipboardData?.items || []);
+      const imgFiles = items.filter(it => it.type && it.type.startsWith('image/')).map(it => it.getAsFile()).filter(Boolean);
+      if (imgFiles.length > 0) {
+        e.preventDefault();
+        await addImageFiles(imgFiles);
+      }
+    });
+
+    const qSection = document.getElementById('questionSectionBox');
+    qSection.addEventListener('dragover', (e) => { e.preventDefault(); imgDropzone.classList.add('dragover'); });
+    qSection.addEventListener('dragleave', () => imgDropzone.classList.remove('dragover'));
+    qSection.addEventListener('drop', async (e) => {
+      e.preventDefault();
+      imgDropzone.classList.remove('dragover');
+      await addImageFiles(e.dataTransfer?.files);
+    });
 
     function escHtml(s) {
       return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -1028,31 +1215,74 @@
       throw new Error('Koi bhi active API key configured nahi hai (⚙️ API Keys & Setup check karo).');
     }
 
+    async function runVisionPrompt(prompt, images) {
+      // 1. Try Gemini Vision first
+      if (getKey('gemini')) {
+        try {
+          return await AI_DEFS.gemini.run(prompt, images);
+        } catch (e) {}
+      }
+      // 2. Fallback to OpenRouter free Vision model
+      const orKey = getKey('openrouter');
+      if (orKey) {
+        const content = [
+          { type: 'text', text: prompt },
+          ...(images || []).map(im => ({ type: 'image_url', image_url: { url: im.dataUrl } }))
+        ];
+        const r = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${orKey}`,
+            'Content-Type': 'application/json',
+            'HTTP-Referer': window.location.origin,
+            'X-Title': 'Multi-AI Coding Arena'
+          },
+          body: JSON.stringify({ model: 'nvidia/nemotron-3.5-super-vl:free', messages: [{ role: 'user', content }], temperature: 0.1 })
+        });
+        const d = await r.json().catch(() => ({}));
+        if (r.ok && d.choices?.[0]?.message?.content) {
+          return { text: d.choices[0].message.content, modelUsed: d.model || 'nemotron-3.5-super-vl:free' };
+        }
+      }
+      throw new Error('Image read karne ke liye Gemini ya OpenRouter API Key chahiye (⚙️ Setup).');
+    }
+
     async function extractTestCasesFromQuestion() {
       const q = questionBox.value.trim();
-      if (!q) {
-        arenaStatus.textContent = '⚠️ Pehle coding question paste karo!';
+      const hasImgs = pastedImages.length > 0;
+      if (!q && !hasImgs) {
+        arenaStatus.textContent = '⚠️ Pehle coding question paste karo ya image Ctrl+V karo!';
         return;
       }
-      arenaStatus.textContent = '🧪 Extracting standardized stdin/stdout test cases...';
-      const prompt = `Analyze this coding problem and extract a clean standardized stdin/stdout format and test cases (including sample examples from the problem + 1 edge test case).
+      arenaStatus.textContent = hasImgs
+        ? '👁️ Reading screenshot(s) & extracting test cases...'
+        : '🧪 Extracting standardized stdin/stdout test cases...';
 
-PROBLEM:
-${q}
+      const prompt = `Analyze this coding problem${hasImgs ? ' from the provided screenshot(s)' : ''} and extract:
+1. Complete exact problem statement, constraints, and examples under "problem_text".
+2. Clean standardized stdin/stdout format under "io_contract".
+3. Test cases (sample examples from the problem + 1 edge test case) under "test_cases".
 
+${q ? `ADDITIONAL USER TEXT:\n${q}\n` : ''}
 RULES:
 1. Convert any LeetCode-style parameters into simple whitespace/newline-separated stdin lines (e.g., first line N or array elements space-separated, next line target, etc.) so ANY standalone program can read stdin and print stdout.
 2. Expected output must match exact printed stdout (e.g. "[0, 1]" or "0 1" — state exact format in io_contract!).
 3. Respond ONLY with valid JSON:
 {
+  "problem_text": "Full extracted problem description, constraints, and examples",
   "io_contract": "Exact 2-line specification of stdin format and stdout format",
   "test_cases": [
     { "stdin": "...", "expected": "..." }
   ]
 }`;
 
-      const res = await runWithAnyFastAI(prompt);
+      const res = hasImgs
+        ? await runVisionPrompt(prompt, pastedImages)
+        : await runWithAnyFastAI(prompt);
       const parsed = parseJsonSafe(res.text);
+      if (parsed.problem_text && parsed.problem_text.trim() && (!q || hasImgs)) {
+        questionBox.value = parsed.problem_text.trim();
+      }
       ioContract = parsed.io_contract || '';
       const arr = Array.isArray(parsed.test_cases) ? parsed.test_cases : [];
       testCases = arr.map(tc => ({
@@ -1060,8 +1290,18 @@ RULES:
         expected: String(tc.expected ?? '').trim()
       })).filter(tc => tc.expected !== '');
       ioFormatNote.textContent = ioContract ? `📐 Format: ${ioContract}` : 'Extracted test cases ready.';
+      imagesDirty = false;
       renderTestCases();
     }
+
+    readImgBtn.addEventListener('click', async () => {
+      try {
+        await extractTestCasesFromQuestion();
+        arenaStatus.textContent = `✅ Screenshot read & ${testCases.length} test case(s) extracted!`;
+      } catch (e) {
+        arenaStatus.textContent = `❌ Image read failed: ${e.message}`;
+      }
+    });
 
     document.getElementById('extractTcBtn').addEventListener('click', async () => {
       try {
@@ -1318,9 +1558,8 @@ Respond ONLY with valid JSON:
     }
 
     document.getElementById('solveAllBtn').addEventListener('click', async () => {
-      const question = questionBox.value.trim();
-      if (!question) {
-        arenaStatus.textContent = '⚠️ Pehle coding question paste karo!';
+      if (!questionBox.value.trim() && pastedImages.length === 0) {
+        arenaStatus.textContent = '⚠️ Pehle coding question paste karo ya screenshot Ctrl+V karo!';
         return;
       }
       const selectedIds = Array.from(document.querySelectorAll('#modelSelector input:checked')).map(i => i.value);
@@ -1333,13 +1572,20 @@ Respond ONLY with valid JSON:
       solveBtn.disabled = true;
       aiResults.clear();
 
-      // Step 1: Extract test cases & standardized stdin/stdout format
-      if (testCases.length === 0 || !ioContract) {
+      // Step 1: Read screenshot(s) if newly attached/dirty & extract standardized stdin/stdout test cases
+      if ((pastedImages.length > 0 && (imagesDirty || !questionBox.value.trim())) || testCases.length === 0 || !ioContract) {
         try {
           await extractTestCasesFromQuestion();
         } catch (e) {
-          arenaStatus.textContent = `⚠️ Test extract warning: ${e.message}`;
+          arenaStatus.textContent = `⚠️ Image/Test extract warning: ${e.message}`;
         }
+      }
+
+      const question = questionBox.value.trim();
+      if (!question && pastedImages.length === 0) {
+        solveBtn.disabled = false;
+        arenaStatus.textContent = '❌ Question read nahi ho paya. API key check karo.';
+        return;
       }
 
       const lang = langSelect.value;
@@ -1378,7 +1624,7 @@ RULES:
       await Promise.allSettled(selectedIds.map(async (id) => {
         const entry = aiResults.get(id);
         try {
-          const out = await AI_DEFS[id].run(solvePrompt);
+          const out = await AI_DEFS[id].run(solvePrompt, pastedImages);
           entry.modelUsed = out.modelUsed;
           entry.code = extractCodeBlock(out.text);
           entry.statusText = '🧪 Testing...';
