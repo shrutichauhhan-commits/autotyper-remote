@@ -607,6 +607,15 @@
             </div>
             <div class="img-thumbs" id="imgThumbs" style="display:none;"></div>
           </div>
+          <div>
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:4px;">
+              <label for="templateBox" style="margin:0; font-size:11px; color:var(--muted);">
+                🧩 Solution Format / Starter Template <span id="templateBadge" style="color:var(--accent); font-weight:700;"></span>
+              </label>
+              <button class="btn-sec btn-sm" id="clearTemplateBtn" type="button" style="padding:2px 8px; font-size:10px; display:none;">✕ Clear</button>
+            </div>
+            <textarea id="templateBox" style="min-height:58px; max-height:140px; resize:vertical; font-family:Consolas, monospace; font-size:11px;" placeholder="(Auto-extracted from LeetCode/HackerRank screenshot, e.g. int singleNumber(int* nums, int numsSize) { }) — Empty = Full standalone program"></textarea>
+          </div>
           <div style="display:flex; gap:8px; flex-wrap:wrap;">
             <button class="btn-primary" id="solveAllBtn" style="flex:1;">🚀 Solve with All AIs + Check Tests</button>
             <button class="btn-sec btn-sm" id="extractTcBtn" title="Extract test cases from question/image">🧪 Extract Tests</button>
@@ -1136,6 +1145,9 @@
     const arenaProgressFill = document.getElementById('arenaProgressFill');
     const tcList = document.getElementById('tcList');
     const ioFormatNote = document.getElementById('ioFormatNote');
+    const templateBox = document.getElementById('templateBox');
+    const templateBadge = document.getElementById('templateBadge');
+    const clearTemplateBtn = document.getElementById('clearTemplateBtn');
     const cardsGrid = document.getElementById('cardsGrid');
     const rankPills = document.getElementById('rankPills');
     const sendWinnerBtn = document.getElementById('sendWinnerBtn');
@@ -1163,7 +1175,9 @@
       if (changed && aiResults.size > 0 && questionBox.value.trim()) {
         runSolveAll();
       } else {
-        arenaStatus.textContent = '✅ Language set to C (Default).';
+        arenaStatus.textContent = starterTemplate
+          ? '✅ Language set to C (Solve dabane par format C me adapt ho jayega).'
+          : '✅ Language set to C (Default).';
       }
     });
 
@@ -1173,23 +1187,61 @@
       if (changed && aiResults.size > 0 && questionBox.value.trim()) {
         runSolveAll();
       } else {
-        arenaStatus.textContent = '✅ Language switched to C++!';
+        arenaStatus.textContent = starterTemplate
+          ? '✅ Language switched to C++ (Solve dabane par format C++ me adapt ho jayega)!'
+          : '✅ Language switched to C++!';
       }
     });
 
     langSelect.addEventListener('change', () => {
-      syncLangUI(langSelect.value);
+      const next = langSelect.value;
+      syncLangUI(next);
+      if (aiResults.size > 0 && questionBox.value.trim()) {
+        runSolveAll();
+      }
     });
     syncLangUI('c');
 
     // =========================================================================
-    // Test Cases + Image Ctrl+V + Real Compiler (Godbolt + Wandbox Queue)
+    // Test Cases + Starter Format + Image Ctrl+V + Real Compiler
     // =========================================================================
     let testCases = [];
     let ioContract = '';
+    let starterTemplate = '';
+    let templateLang = '';
+    let testDriver = '';
     let aiResults = new Map();
     let pastedImages = [];
     let imagesDirty = false;
+
+    function renderTemplateUI() {
+      templateBox.value = starterTemplate;
+      clearTemplateBtn.style.display = starterTemplate ? '' : 'none';
+      templateBadge.textContent = starterTemplate
+        ? `(${(templateLang || langSelect.value).toUpperCase()} Format Active)`
+        : '';
+    }
+
+    templateBox.addEventListener('input', () => {
+      const nextVal = templateBox.value.trim();
+      if (nextVal !== starterTemplate) {
+        starterTemplate = nextVal;
+        testDriver = '';
+        templateLang = starterTemplate ? langSelect.value : '';
+        clearTemplateBtn.style.display = starterTemplate ? '' : 'none';
+        templateBadge.textContent = starterTemplate
+          ? `(${templateLang.toUpperCase()} Custom Format)`
+          : '';
+      }
+    });
+
+    clearTemplateBtn.addEventListener('click', () => {
+      starterTemplate = '';
+      templateLang = '';
+      testDriver = '';
+      renderTemplateUI();
+      arenaStatus.textContent = '✅ Starter format cleared — AIs full standalone program likhenge.';
+    });
 
     const imgDropzone = document.getElementById('imgDropzone');
     const imgThumbs = document.getElementById('imgThumbs');
@@ -1432,33 +1484,65 @@
       throw new Error(errors.length ? errors.join(' | ') : 'Image read karne ke liye Gemini ya OpenRouter Key chahiye (⚙️ Setup).');
     }
 
+    function getCompilerLangLabel(lang) {
+      if (lang === 'c') return 'C (C11)';
+      if (lang === 'cpp') return 'C++ (C++17)';
+      if (lang === 'python') return 'Python 3';
+      if (lang === 'java') return 'Java';
+      return 'JavaScript (Node.js)';
+    }
+
+    function getDriverMarkerForLang(lang) {
+      return lang === 'python' ? '# {{USER_SOLUTION}}' : '// {{USER_SOLUTION}}';
+    }
+
     async function extractTestCasesFromQuestion() {
       const q = questionBox.value.trim();
       const hasImgs = pastedImages.length > 0;
+      const targetLang = langSelect.value;
+      const targetLangLabel = getCompilerLangLabel(targetLang);
+      const marker = getDriverMarkerForLang(targetLang);
+
       if (!q && !hasImgs) {
         setArenaProgress(null, '⚠️ Pehle coding question paste karo ya image Ctrl+V karo!');
         return;
       }
       setArenaProgress(30, hasImgs
-        ? '👁️ Reading screenshot(s) & extracting test cases...'
-        : '🧪 Extracting standardized stdin/stdout test cases...');
+        ? '👁️ Reading screenshot(s), starter format & test cases...'
+        : '🧪 Extracting starter format & standardized test cases...');
 
       const prompt = `Analyze this coding problem${hasImgs ? ' from the provided screenshot(s)' : ''} and extract:
 1. Complete exact problem statement, constraints, and examples under "problem_text".
-2. Clean standardized stdin/stdout format under "io_contract".
-3. Test cases (sample examples from the problem + 1 edge test case) under "test_cases".
+2. Exact starter solution format / function or class stub (e.g. from the right-hand code editor panel in LeetCode/HackerRank/GFG) under "starter_template".
+3. Clean standardized stdin/stdout format under "io_contract".
+4. Test cases (all sample examples from the problem + 1 edge test case) under "test_cases".
+5. If "starter_template" is non-empty, generate a complete runnable ${targetLangLabel} harness under "test_driver" that parses stdin per "io_contract", calls the function/method from "starter_template", and prints ONLY the expected stdout.
 
 ${q && !hasImgs ? `PROBLEM TEXT:\n${q}\n` : (q ? `ADDITIONAL USER NOTE:\n${q}\n` : '')}
-RULES:
-1. Convert any LeetCode-style parameters into simple whitespace/newline-separated stdin lines (e.g., first line N or array elements space-separated, next line target, etc.) so ANY standalone C/C++ program can read stdin and print stdout.
-2. Expected output must match exact printed stdout (state exact format in io_contract!).
-3. Respond ONLY with valid JSON:
+TARGET LANGUAGE: ${targetLangLabel}
+
+CRITICAL RULES:
+1. "starter_template":
+   - If the screenshot or problem provides a starter function/class signature (e.g. \`int singleNumber(int* nums, int numsSize) {\\n    \\n}\` or \`class Solution { ... };\`), extract it in ${targetLangLabel}.
+   - If it is already shown in ${targetLangLabel}, preserve the EXACT function name, return type, and parameter names/types verbatim!
+   - If NO starter format/function stub exists anywhere (e.g., Codeforces/CodeChef stdin-only problem), set "starter_template": "" and "test_driver": "".
+2. "io_contract" & "test_cases":
+   - Convert LeetCode-style inputs (like \`nums = [2,2,3,2]\`) into clean whitespace/newline-separated stdin (e.g., line 1: \`4\`, line 2: \`2 2 3 2\`) and exact expected stdout (e.g., \`3\`).
+   - Include EVERY example from the problem plus 1 edge case if safe.
+3. "test_driver" (ONLY when "starter_template" is non-empty, otherwise ""):
+   - MUST be a complete compilable ${targetLangLabel} program containing the exact placeholder line \`${marker}\` at global/class scope BEFORE main/execution, where the user's filled \`starter_template\` will be pasted directly.
+   - Include all needed standard headers (e.g. stdio.h, stdlib.h, string.h, stdbool.h, limits.h, math.h for C; bits/stdc++.h + using namespace std; for C++; typing imports for Python; java.util.* + public class prog with \`${marker}\` outside prog for Java).
+   - Define any platform structs referenced by the signature (such as \`struct ListNode\` or \`struct TreeNode\`) BEFORE \`${marker}\`.
+   - Its main() MUST read stdin matching "io_contract", invoke the exact starter function/class method, and print ONLY the expected result matching "test_cases".
+4. Respond ONLY with valid JSON:
 {
   "problem_text": "Full extracted problem description, constraints, and examples",
+  "starter_template": "Exact starter signature/stub in ${targetLangLabel}, or empty string",
   "io_contract": "Exact 2-line specification of stdin format and stdout format",
   "test_cases": [
     { "stdin": "...", "expected": "..." }
-  ]
+  ],
+  "test_driver": "Complete ${targetLangLabel} driver containing ${marker}, or empty string"
 }`;
 
       const res = hasImgs
@@ -1468,15 +1552,74 @@ RULES:
       if (parsed.problem_text && parsed.problem_text.trim() && (!q || hasImgs)) {
         questionBox.value = parsed.problem_text.trim();
       }
+      starterTemplate = String(parsed.starter_template ?? '').trim();
+      templateLang = starterTemplate ? targetLang : '';
+      testDriver = starterTemplate ? String(parsed.test_driver ?? '').trim() : '';
       ioContract = parsed.io_contract || '';
       const arr = Array.isArray(parsed.test_cases) ? parsed.test_cases : [];
       testCases = arr.map(tc => ({
         stdin: String(tc.stdin ?? ''),
         expected: String(tc.expected ?? '').trim()
       })).filter(tc => tc.expected !== '');
-      ioFormatNote.textContent = ioContract ? `📐 Format: ${ioContract}` : 'Extracted test cases ready.';
+      renderTemplateUI();
+      ioFormatNote.textContent = starterTemplate
+        ? `🧩 Format Mode (${targetLang.toUpperCase()}): ${ioContract || 'Auto-wrapped test driver active'}`
+        : (ioContract ? `📐 Format: ${ioContract}` : 'Extracted test cases ready.');
       imagesDirty = false;
       renderTestCases();
+    }
+
+    async function adaptTemplateAndDriver(targetLang, driverOnly = false) {
+      if (!starterTemplate) return;
+      const targetLangLabel = getCompilerLangLabel(targetLang);
+      const marker = getDriverMarkerForLang(targetLang);
+      const question = questionBox.value.trim();
+      const sampleTc = testCases.slice(0, 2).map(tc => `STDIN:\n${tc.stdin}\nEXPECTED:\n${tc.expected}`).join('\n---\n');
+
+      setArenaProgress(32, driverOnly
+        ? `🛠️ Building ${targetLangLabel} test driver for starter format...`
+        : `🔄 Adapting starter format & test driver to ${targetLangLabel}...`);
+
+      const prompt = `Convert/prepare the starter solution template and compiler test driver for ${targetLangLabel}.
+
+PROBLEM:
+${question}
+
+CURRENT STARTER TEMPLATE (${templateLang || targetLang}):
+\`\`\`
+${starterTemplate}
+\`\`\`
+
+STDIN/STDOUT CONTRACT:
+${ioContract || 'Match the sample test cases below.'}
+
+SAMPLE TEST CASES:
+${sampleTc || 'None'}
+
+TASK:
+1. ${driverOnly ? `Keep "starter_template" essentially as given in ${targetLangLabel}.` : `Convert "starter_template" into idiomatic LeetCode-style ${targetLangLabel} (preserving problem semantics & parameter meanings cleanly).`}
+2. Generate "test_driver" in ${targetLangLabel}:
+   - Include standard headers/imports and any helper structs (ListNode, TreeNode, etc.) needed.
+   - Contain the exact placeholder line \`${marker}\` BEFORE main/execution where the filled "starter_template" will be inserted.
+   - Parse stdin per the STDIN/STDOUT contract & sample test cases, call the starter function/class method, and print ONLY the expected stdout.
+
+Respond ONLY with valid JSON:
+{
+  "starter_template": "Starter template in ${targetLangLabel}",
+  "test_driver": "Complete runnable ${targetLangLabel} driver containing ${marker}"
+}`;
+
+      const res = await runWithAnyFastAI(prompt);
+      const parsed = parseJsonSafe(res.text);
+      if (parsed.starter_template && String(parsed.starter_template).trim() && !driverOnly) {
+        starterTemplate = String(parsed.starter_template).trim();
+      }
+      if (parsed.test_driver && String(parsed.test_driver).trim()) {
+        testDriver = String(parsed.test_driver).trim();
+      }
+      templateLang = targetLang;
+      renderTemplateUI();
+      ioFormatNote.textContent = `🧩 Format Mode (${targetLang.toUpperCase()}): ${ioContract || 'Auto-wrapped test driver active'}`;
     }
 
     readImgBtn.addEventListener('click', async () => {
@@ -1677,6 +1820,32 @@ Respond ONLY with valid JSON:
       }
     }
 
+    function wrapSolutionWithDriver(lang, userCode) {
+      if (!starterTemplate || !testDriver || !userCode) return userCode;
+      const markerMatch = testDriver.match(/(?:\/\/|#)\s*\{\{USER_SOLUTION\}\}/);
+      if (!markerMatch) return userCode;
+      if ((lang === 'c' || lang === 'cpp') && /\bint\s+main\s*\(/.test(userCode)) return userCode;
+      if (lang === 'java' && /\bpublic\s+static\s+void\s+main\s*\(/.test(userCode)) return userCode;
+
+      let body = userCode;
+      let extraIncludes = '';
+      if (lang === 'c' || lang === 'cpp') {
+        const incLines = [];
+        body = body.replace(/^\s*(#include\s*[<"][^>"]+[>"])\s*$/gm, (_, inc) => {
+          if (!testDriver.includes(inc) && !incLines.includes(inc)) incLines.push(inc);
+          return '';
+        });
+        if (incLines.length) extraIncludes = incLines.join('\n') + '\n';
+        if (/\bstruct\s+ListNode\s*\{/.test(testDriver)) {
+          body = body.replace(/(?:typedef\s+)?struct\s+ListNode\s*\{[\s\S]*?\}\s*(?:ListNode\s*)?;/g, '');
+        }
+        if (/\bstruct\s+TreeNode\s*\{/.test(testDriver)) {
+          body = body.replace(/(?:typedef\s+)?struct\s+TreeNode\s*\{[\s\S]*?\}\s*(?:TreeNode\s*)?;/g, '');
+        }
+      }
+      return extraIncludes + testDriver.replace(markerMatch[0], () => body.trim());
+    }
+
     async function testAndScoreEntry(entry) {
       if (!entry.code) return;
       const lang = entry.lang || langSelect.value;
@@ -1693,10 +1862,18 @@ Respond ONLY with valid JSON:
         return;
       }
 
+      if (starterTemplate && (!testDriver || templateLang !== lang || !/(?:\/\/|#)\s*\{\{USER_SOLUTION\}\}/.test(testDriver))) {
+        try {
+          await adaptTemplateAndDriver(lang, templateLang === lang);
+        } catch {}
+      }
+
+      const runnableCode = wrapSolutionWithDriver(lang, entry.code);
+
       // Run all test cases for this AI in parallel (Godbolt supports concurrent execution without 429!)
       const results = await Promise.all(testCases.map(async (tc) => {
         try {
-          const exec = await executeCodeReal(lang, entry.code, tc.stdin);
+          const exec = await executeCodeReal(lang, runnableCode, tc.stdin);
           const got = normalizeOut(exec.stdout);
           const exp = normalizeOut(tc.expected);
           const pass = exec.ok && got === exp;
@@ -1720,7 +1897,7 @@ Respond ONLY with valid JSON:
     async function rethinkEntry(entry) {
       if (!entry || !entry.code) return;
       const lang = entry.lang || langSelect.value;
-      const langLabel = lang === 'c' ? 'C (C11)' : lang === 'cpp' ? 'C++ (C++17)' : lang;
+      const langLabel = getCompilerLangLabel(lang);
       const question = questionBox.value.trim();
 
       const failedList = (entry.testResults || [])
@@ -1736,12 +1913,16 @@ Respond ONLY with valid JSON:
       renderArenaCards();
       setArenaProgress(50, `🔄 ${entry.name} is rethinking & checking its mistake...`);
 
+      const templateTaskNote = starterTemplate
+        ? `2. Fix the bug while strictly keeping ONLY this starter solution format (DO NOT add main(), scanf/cin, or printf/cout; preserve exact function/class signature):\n\`\`\`${lang}\n${starterTemplate}\n\`\`\``
+        : `2. Fix the bug and write a COMPLETE, standalone, compilable ${langLabel} program (with main() reading from stdin and printing ONLY the answer to stdout).`;
+
       const rethinkPrompt = `You are a Codeforces Grandmaster competitive programmer. Your previous ${langLabel} solution failed test cases or needs fixing.
 
 PROBLEM:
 ${question}
 
-${ioContract ? `STANDARDIZED INPUT/OUTPUT FORMAT:\n${ioContract}\n` : ''}
+${!starterTemplate && ioContract ? `STANDARDIZED INPUT/OUTPUT FORMAT:\n${ioContract}\n` : ''}
 YOUR PREVIOUS CODE:
 \`\`\`${lang}
 ${entry.code}
@@ -1752,12 +1933,12 @@ ${failDetails}
 
 TASK:
 1. Identify the EXACT bug/mistake in your previous code in 1-2 clear sentences.
-2. Fix the bug and write a COMPLETE, standalone, compilable ${langLabel} program (with main() reading from stdin and printing ONLY the answer to stdout).
+${templateTaskNote}
 
 Respond ONLY with valid JSON:
 {
   "mistake": "Clear explanation of what went wrong in previous code",
-  "code": "Complete fixed ${langLabel} code as a string"
+  "code": "Complete fixed ${langLabel} code matching the required format as a string"
 }`;
 
       try {
@@ -1912,6 +2093,33 @@ Respond ONLY with valid JSON:
     }
 
     function buildCompetitivePrompt(question, lang) {
+      if (starterTemplate) {
+        const tmplRules = lang === 'c'
+          ? 'Use strict standard C (C11/C17). Standard headers (<stdio.h>, <stdlib.h>, <string.h>, <stdbool.h>, <limits.h>, <math.h>) are already included by the judge.'
+          : lang === 'cpp'
+            ? 'Use modern C++17 (standard headers & std namespace are already available).'
+            : `Use clean standard ${lang}.`;
+
+        return `You are a Codeforces Grandmaster & ICPC World Finalist competitive programmer.
+Solve this problem in ${lang.toUpperCase()} with optimal time and space complexity by COMPLETING the exact starter solution format below.
+
+PROBLEM:
+${question}
+
+STARTER SOLUTION FORMAT TO FILL (MUST MATCH EXACT SIGNATURE):
+\`\`\`${lang}
+${starterTemplate}
+\`\`\`
+
+STRICT TEMPLATE-FILL RULES:
+1. ${tmplRules}
+2. Fill ONLY this starter solution format! Keep the EXACT function/class name, return type, and parameter types/names. You may add small helper functions above it ONLY if needed.
+3. DO NOT write main(), DO NOT read from stdin (no scanf/cin/input), and DO NOT print to stdout (no printf/cout/print). Just implement and return the result.
+4. DO NOT redefine platform structs (such as struct ListNode or struct TreeNode) unless explicitly part of the starter template.
+5. Handle all edge cases (n=0, n=1, negative numbers, INT_MIN/INT_MAX overflow using long long/unsigned int).
+6. Output ONLY ONE code block (\`\`\`${lang} ... \`\`\`).`;
+      }
+
       const langRules = lang === 'c'
         ? 'Use strict standard C (C11/C17) with <stdio.h>, <stdlib.h>, <string.h>, <math.h> and int main(void). NEVER write C++ syntax or missing main().'
         : lang === 'cpp'
@@ -1955,7 +2163,7 @@ STRICT COMPETITIVE PROGRAMMING RULES:
 
       if ((pastedImages.length > 0 && (imagesDirty || !questionBox.value.trim())) || testCases.length === 0 || !ioContract) {
         try {
-          setArenaProgress(20, '👁️ Reading question & extracting test cases...');
+          setArenaProgress(20, '👁️ Reading question, starter format & extracting test cases...');
           await extractTestCasesFromQuestion();
         } catch (e) {
           setArenaProgress(25, `⚠️ Test extract warning: ${e.message}`);
@@ -1970,6 +2178,13 @@ STRICT COMPETITIVE PROGRAMMING RULES:
       }
 
       const lang = langSelect.value;
+      if (starterTemplate && (!testDriver || templateLang !== lang || !/(?:\/\/|#)\s*\{\{USER_SOLUTION\}\}/.test(testDriver))) {
+        try {
+          await adaptTemplateAndDriver(lang, templateLang === lang);
+        } catch (e) {
+          setArenaProgress(35, `⚠️ Template adapt warning: ${e.message}`);
+        }
+      }
       for (const id of selectedIds) {
         const def = AI_DEFS[id];
         aiResults.set(id, {
