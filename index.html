@@ -379,6 +379,73 @@
       align-items: center;
     }
 
+    /* Language Quick Switch Pills (C default / C++) */
+    .lang-switch {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: var(--code-bg);
+      padding: 3px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+    .lang-pill {
+      background: transparent;
+      color: var(--muted);
+      border: none;
+      border-radius: 6px;
+      padding: 4px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .lang-pill.active {
+      background: var(--accent);
+      color: #fff;
+    }
+    .lang-pill.cpp-pill.active {
+      background: #9333ea;
+      color: #fff;
+    }
+
+    /* Visible Progress Bar */
+    .arena-progress-wrap {
+      display: none;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .arena-progress-wrap.active {
+      display: flex;
+    }
+    .arena-progress-track {
+      width: 100%;
+      height: 6px;
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .arena-progress-fill {
+      width: 0%;
+      height: 100%;
+      background: linear-gradient(90deg, #3b82f6, #22c55e);
+      transition: width 0.25s ease;
+    }
+
+    .mistake-box {
+      padding: 8px 10px;
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid rgba(245, 158, 11, 0.4);
+      border-radius: 8px;
+      font-size: 12px;
+      color: #fde68a;
+      line-height: 1.4;
+    }
+    .btn-rethink {
+      background: linear-gradient(135deg, #ea580c, #f59e0b);
+      color: #fff;
+    }
+
     /* Remote Autotyper Tab */
     .remote-wrap {
       width: 100%;
@@ -513,14 +580,21 @@
         <div class="section-box" id="questionSectionBox">
           <div class="section-title">
             <span>1. Coding Question &amp; Language</span>
-            <select id="langSelect" style="width:auto; padding:4px 8px; font-size:12px;">
-              <option value="python">Python 3</option>
-              <option value="cpp">C++ (GCC 13)</option>
-              <option value="java">Java 21</option>
-              <option value="javascript">JavaScript (Node)</option>
-            </select>
+            <div style="display:flex; align-items:center; gap:6px;">
+              <div class="lang-switch">
+                <button type="button" class="lang-pill active" id="langCBtn" data-lang="c">C (Default)</button>
+                <button type="button" class="lang-pill cpp-pill" id="langCppBtn" data-lang="cpp">C++</button>
+              </div>
+              <select id="langSelect" style="width:auto; padding:4px 6px; font-size:11px;">
+                <option value="c" selected>C (GCC 13/14)</option>
+                <option value="cpp">C++ (GCC 13/14)</option>
+                <option value="python">Python 3</option>
+                <option value="java">Java 21</option>
+                <option value="javascript">JavaScript (Node)</option>
+              </select>
+            </div>
           </div>
-          <textarea id="questionBox" style="min-height:135px; resize:vertical;" placeholder="Question text paste karo YA seedha screenshot/image Ctrl+V karo..."></textarea>
+          <textarea id="questionBox" style="min-height:130px; resize:vertical;" placeholder="Question text paste karo YA seedha screenshot/image Ctrl+V karo..."></textarea>
           <div class="img-dropzone" id="imgDropzone">
             <div class="img-drop-head">
               <span>📸 Screenshot: <strong>Ctrl+V</strong> paste, drag-drop, ya upload karo</span>
@@ -537,20 +611,27 @@
             <button class="btn-primary" id="solveAllBtn" style="flex:1;">🚀 Solve with All AIs + Check Tests</button>
             <button class="btn-sec btn-sm" id="extractTcBtn" title="Extract test cases from question/image">🧪 Extract Tests</button>
           </div>
-          <div id="arenaStatus" style="font-size:12px; color:var(--muted);">Ready. Paste text or Ctrl+V a question screenshot &amp; click Solve.</div>
+          <div class="arena-progress-wrap" id="arenaProgressWrap">
+            <div class="arena-progress-track">
+              <div class="arena-progress-fill" id="arenaProgressFill"></div>
+            </div>
+          </div>
+          <div id="arenaStatus" style="font-size:12px; color:var(--muted);">Ready (Default: C). Paste text or Ctrl+V a question screenshot!</div>
         </div>
 
         <div class="section-box">
           <div class="section-title">
             <span>2. Select AIs to Compare</span>
-            <span style="font-size:11px; text-transform:none;">Parallel Run</span>
+            <span style="font-size:11px; text-transform:none;">Competitive Mode</span>
           </div>
           <div class="model-grid" id="modelSelector">
+            <label class="model-chip"><input type="checkbox" value="deepseek" checked /> DeepSeek Chat <span class="tag-free">TOP</span></label>
+            <label class="model-chip"><input type="checkbox" value="qwenCoder" checked /> Qwen 2.5 Coder <span class="tag-free">TOP</span></label>
             <label class="model-chip"><input type="checkbox" value="gemini" checked /> Gemini Flash <span class="tag-free">FREE</span></label>
             <label class="model-chip"><input type="checkbox" value="nemotron550" checked /> Nemotron 550B <span class="tag-free">FREE</span></label>
-            <label class="model-chip"><input type="checkbox" value="nemotronLite" checked /> Nemotron Fast <span class="tag-free">FREE</span></label>
-            <label class="model-chip"><input type="checkbox" value="flint" checked /> Flint v1.1 <span class="tag-free">FREE</span></label>
-            <label class="model-chip"><input type="checkbox" value="deepseek" checked /> DeepSeek <span class="tag-key">KEY</span></label>
+            <label class="model-chip"><input type="checkbox" value="nemotronNano" checked /> Nemotron 30B <span class="tag-free">FREE</span></label>
+            <label class="model-chip"><input type="checkbox" value="muse" /> Muse Ember <span class="tag-free">FREE</span></label>
+            <label class="model-chip"><input type="checkbox" value="flint" /> Flint v1.1 <span class="tag-free">FREE</span></label>
             <label class="model-chip"><input type="checkbox" value="claude" /> Claude <span class="tag-key">KEY</span></label>
             <label class="model-chip"><input type="checkbox" value="groq" /> Groq Llama 3.3 <span class="tag-free">FREE</span></label>
           </div>
@@ -862,6 +943,34 @@
     // Multi-AI Providers (Browser CORS Verified)
     // =========================================================================
     const AI_DEFS = {
+      deepseek: {
+        id: 'deepseek',
+        name: 'DeepSeek Chat',
+        badge: 'Top Coder',
+        run: async (prompt) => {
+          const dsKey = getKey('deepseek');
+          if (dsKey) {
+            try {
+              const r = await fetch('https://api.deepseek.com/v1/chat/completions', {
+                method: 'POST',
+                headers: { 'Authorization': `Bearer ${dsKey}`, 'Content-Type': 'application/json' },
+                body: JSON.stringify({ model: 'deepseek-flash', messages: [{ role: 'user', content: prompt }], temperature: 0.1 })
+              });
+              const d = await r.json().catch(() => ({}));
+              if (r.ok && d.choices?.[0]?.message?.content) {
+                return { text: d.choices[0].message.content, modelUsed: 'deepseek-flash' };
+              }
+            } catch (e) {}
+          }
+          return await callOpenRouter(prompt, 'deepseek/deepseek-chat');
+        }
+      },
+      qwenCoder: {
+        id: 'qwenCoder',
+        name: 'Qwen 2.5 Coder 32B',
+        badge: 'Top Coder',
+        run: (prompt) => callOpenRouter(prompt, 'qwen/qwen-2.5-coder-32b-instruct')
+      },
       gemini: {
         id: 'gemini',
         name: 'Gemini Flash',
@@ -869,7 +978,7 @@
         run: async (prompt, images = []) => {
           const key = getKey('gemini');
           if (!key) throw new Error('Gemini API Key missing (⚙️ Setup)');
-          const models = ['gemini-flash-latest', 'gemini-3.1-flash-lite-preview'];
+          const models = ['gemini-flash-latest', 'gemini-flash-lite-latest', 'gemini-3.1-flash-lite-preview'];
           const parts = [
             ...(images || []).map(img => ({ inline_data: { mime_type: img.mimeType, data: img.base64 } })),
             { text: prompt }
@@ -879,7 +988,7 @@
             const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(key)}`, {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ contents: [{ role: 'user', parts }], generationConfig: { temperature: 0.15 } })
+              body: JSON.stringify({ contents: [{ role: 'user', parts }], generationConfig: { temperature: 0.1 } })
             });
             const d = await r.json().catch(() => ({}));
             if (r.ok && d.candidates?.[0]?.content?.parts?.[0]?.text) {
@@ -896,42 +1005,23 @@
         badge: 'OpenRouter Free',
         run: (prompt) => callOpenRouter(prompt, 'nvidia/nemotron-3-ultra-550b-a55b:free')
       },
-      nemotronLite: {
-        id: 'nemotronLite',
-        name: 'Nemotron Lightning',
+      nemotronNano: {
+        id: 'nemotronNano',
+        name: 'Nemotron 30B Reason',
         badge: 'OpenRouter Free',
-        run: (prompt) => callOpenRouter(prompt, 'nvidia/nemotron-3.5-lightning:free')
+        run: (prompt) => callOpenRouter(prompt, 'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free')
+      },
+      muse: {
+        id: 'muse',
+        name: 'Muse Ember 1.1',
+        badge: 'OpenRouter Free',
+        run: (prompt) => callOpenRouter(prompt, 'meta/muse-ember-1.1:free')
       },
       flint: {
         id: 'flint',
         name: 'Flint v1.1',
         badge: 'OpenRouter Free',
         run: (prompt) => callOpenRouter(prompt, 'recursive/flint-v1.1:free')
-      },
-      deepseek: {
-        id: 'deepseek',
-        name: 'DeepSeek',
-        badge: 'Direct / OpenRouter',
-        run: async (prompt) => {
-          const dsKey = getKey('deepseek');
-          if (dsKey) {
-            const r = await fetch('https://api.deepseek.com/v1/chat/completions', {
-              method: 'POST',
-              headers: { 'Authorization': `Bearer ${dsKey}`, 'Content-Type': 'application/json' },
-              body: JSON.stringify({ model: 'deepseek-flash', messages: [{ role: 'user', content: prompt }], temperature: 0.15 })
-            });
-            const d = await r.json().catch(() => ({}));
-            if (r.ok && d.choices?.[0]?.message?.content) {
-              return { text: d.choices[0].message.content, modelUsed: 'deepseek-flash' };
-            }
-            // Fallback to OpenRouter if direct balance is insufficient
-            if (getKey('openrouter')) {
-              return await callOpenRouter(prompt, 'deepseek/deepseek-chat');
-            }
-            throw new Error(d.error?.message || `HTTP ${r.status}`);
-          }
-          return await callOpenRouter(prompt, 'deepseek/deepseek-chat');
-        }
       },
       claude: {
         id: 'claude',
@@ -980,7 +1070,7 @@
           const r = await fetch('https://api.groq.com/openai/v1/chat/completions', {
             method: 'POST',
             headers: { 'Authorization': `Bearer ${gKey}`, 'Content-Type': 'application/json' },
-            body: JSON.stringify({ model: 'llama-3.3-70b-versatile', messages: [{ role: 'user', content: prompt }], temperature: 0.15 })
+            body: JSON.stringify({ model: 'llama-3.3-70b-versatile', messages: [{ role: 'user', content: prompt }], temperature: 0.1 })
           });
           const d = await r.json().catch(() => ({}));
           if (r.ok && d.choices?.[0]?.message?.content) {
@@ -1005,7 +1095,7 @@
         body: JSON.stringify({
           model: modelId,
           messages: [{ role: 'user', content: prompt }],
-          temperature: 0.15
+          temperature: 0.1
         })
       });
       const d = await r.json().catch(() => ({}));
@@ -1016,21 +1106,70 @@
     }
 
     // =========================================================================
-    // Test Cases + Real Compiler Runner (Wandbox) + Coding Scorer
+    // Language Switch (C Default / C++ One-Click) + Progress Bar
     // =========================================================================
     const questionBox = document.getElementById('questionBox');
     const langSelect = document.getElementById('langSelect');
+    const langCBtn = document.getElementById('langCBtn');
+    const langCppBtn = document.getElementById('langCppBtn');
     const arenaStatus = document.getElementById('arenaStatus');
+    const arenaProgressWrap = document.getElementById('arenaProgressWrap');
+    const arenaProgressFill = document.getElementById('arenaProgressFill');
     const tcList = document.getElementById('tcList');
     const ioFormatNote = document.getElementById('ioFormatNote');
     const cardsGrid = document.getElementById('cardsGrid');
     const rankPills = document.getElementById('rankPills');
     const sendWinnerBtn = document.getElementById('sendWinnerBtn');
 
+    function setArenaProgress(pct, msg) {
+      if (typeof msg === 'string') arenaStatus.textContent = msg;
+      if (pct === null || pct === undefined) {
+        arenaProgressWrap.classList.remove('active');
+        arenaProgressFill.style.width = '0%';
+      } else {
+        arenaProgressWrap.classList.add('active');
+        arenaProgressFill.style.width = `${Math.max(4, Math.min(100, pct))}%`;
+      }
+    }
+
+    function syncLangUI(lang) {
+      langSelect.value = lang;
+      langCBtn.classList.toggle('active', lang === 'c');
+      langCppBtn.classList.toggle('active', lang === 'cpp');
+    }
+
+    langCBtn.addEventListener('click', () => {
+      const changed = langSelect.value !== 'c';
+      syncLangUI('c');
+      if (changed && aiResults.size > 0 && questionBox.value.trim()) {
+        runSolveAll();
+      } else {
+        arenaStatus.textContent = '✅ Language set to C (Default).';
+      }
+    });
+
+    langCppBtn.addEventListener('click', () => {
+      const changed = langSelect.value !== 'cpp';
+      syncLangUI('cpp');
+      if (changed && aiResults.size > 0 && questionBox.value.trim()) {
+        runSolveAll();
+      } else {
+        arenaStatus.textContent = '✅ Language switched to C++!';
+      }
+    });
+
+    langSelect.addEventListener('change', () => {
+      syncLangUI(langSelect.value);
+    });
+    syncLangUI('c');
+
+    // =========================================================================
+    // Test Cases + Image Ctrl+V + Real Compiler (Godbolt + Wandbox Queue)
+    // =========================================================================
     let testCases = [];
     let ioContract = '';
-    let aiResults = new Map(); // id -> { id, name, code, complexity, raw, error, testResults, score, breakdown }
-    let pastedImages = []; // [{ mimeType, base64, dataUrl }]
+    let aiResults = new Map();
+    let pastedImages = [];
     let imagesDirty = false;
 
     const imgDropzone = document.getElementById('imgDropzone');
@@ -1092,39 +1231,65 @@
       });
     }
 
-    async function addImageFiles(files) {
-      const imgs = Array.from(files || []).filter(f => f && f.type && f.type.startsWith('image/'));
+    async function addImageFiles(files, autoRead = true) {
+      const imgs = Array.from(files || []).filter(f => f && ((f.type && f.type.startsWith('image/')) || f.type === ''));
       if (imgs.length === 0) return false;
+      setArenaProgress(15, `📸 Processing ${imgs.length} screenshot(s)...`);
+      let added = 0;
       for (const f of imgs) {
         try {
           const item = await compressImageFile(f);
           pastedImages.push(item);
+          added++;
         } catch (e) {}
+      }
+      if (added === 0) {
+        setArenaProgress(null, '❌ Clipboard data valid image nahi thi.');
+        return false;
       }
       renderImageThumbs();
       imagesDirty = true;
-      arenaStatus.textContent = `📸 ${pastedImages.length} screenshot(s) attached! Click "🚀 Solve" or "👁️ Read Image".`;
+      if (autoRead && (getKey('gemini') || getKey('openrouter'))) {
+        try {
+          setArenaProgress(40, `👁️ Reading pasted screenshot (${pastedImages.length})...`);
+          await extractTestCasesFromQuestion();
+          setArenaProgress(100, `✅ Screenshot read! ${testCases.length} test case(s) ready — ab "🚀 Solve" dabao!`);
+          setTimeout(() => setArenaProgress(null), 1500);
+        } catch (err) {
+          setArenaProgress(null, `⚠️ Image attached (${pastedImages.length}), par OCR error: ${err.message}`);
+        }
+      } else {
+        setArenaProgress(null, `📸 ${pastedImages.length} screenshot(s) attached! ${(!getKey('gemini') && !getKey('openrouter')) ? '⚙️ Setup mein Gemini/OpenRouter key daalo.' : 'Click "🚀 Solve" or "👁️ Read Image".'}`);
+      }
       return true;
     }
 
     document.getElementById('uploadImgBtn').addEventListener('click', () => qImageInput.click());
     qImageInput.addEventListener('change', async (e) => {
-      await addImageFiles(e.target.files);
+      await addImageFiles(e.target.files, true);
       qImageInput.value = '';
     });
     clearImgsBtn.addEventListener('click', () => {
       pastedImages = [];
+      imagesDirty = false;
       renderImageThumbs();
     });
 
-    // Ctrl+V paste support anywhere inside Coding Solver view
+    // Bulletproof Ctrl+V paste support (handles both clipboardData.files and clipboardData.items)
     document.addEventListener('paste', async (e) => {
       if (!arenaView.classList.contains('active')) return;
-      const items = Array.from(e.clipboardData?.items || []);
-      const imgFiles = items.filter(it => it.type && it.type.startsWith('image/')).map(it => it.getAsFile()).filter(Boolean);
+      const dt = e.clipboardData;
+      if (!dt) return;
+      let imgFiles = Array.from(dt.files || []).filter(f => f && (!f.type || f.type.startsWith('image/')));
+      if (imgFiles.length === 0 && dt.items) {
+        imgFiles = Array.from(dt.items)
+          .filter(it => it.kind === 'file' && (!it.type || it.type.startsWith('image/')))
+          .map(it => it.getAsFile())
+          .filter(Boolean);
+      }
       if (imgFiles.length > 0) {
         e.preventDefault();
-        await addImageFiles(imgFiles);
+        await addImageFiles(imgFiles, true);
       }
     });
 
@@ -1134,7 +1299,7 @@
     qSection.addEventListener('drop', async (e) => {
       e.preventDefault();
       imgDropzone.classList.remove('dragover');
-      await addImageFiles(e.dataTransfer?.files);
+      await addImageFiles(e.dataTransfer?.files, true);
     });
 
     function escHtml(s) {
@@ -1206,23 +1371,23 @@
     }
 
     async function runWithAnyFastAI(prompt) {
-      const order = ['gemini', 'nemotron550', 'nemotronLite', 'flint', 'groq'];
+      const order = ['gemini', 'deepseek', 'qwenCoder', 'nemotron550', 'nemotronNano', 'muse', 'flint', 'groq'];
+      let lastErr = '';
       for (const id of order) {
         try {
           return await AI_DEFS[id].run(prompt);
-        } catch (e) {}
+        } catch (e) { lastErr = e.message; }
       }
-      throw new Error('Koi bhi active API key configured nahi hai (⚙️ API Keys & Setup check karo).');
+      throw new Error(lastErr || 'Koi bhi active API key configured nahi hai (⚙️ Setup check karo).');
     }
 
     async function runVisionPrompt(prompt, images) {
-      // 1. Try Gemini Vision first
+      let errors = [];
       if (getKey('gemini')) {
         try {
           return await AI_DEFS.gemini.run(prompt, images);
-        } catch (e) {}
+        } catch (e) { errors.push('Gemini: ' + e.message); }
       }
-      // 2. Fallback to OpenRouter free Vision model
       const orKey = getKey('openrouter');
       if (orKey) {
         const content = [
@@ -1243,30 +1408,31 @@
         if (r.ok && d.choices?.[0]?.message?.content) {
           return { text: d.choices[0].message.content, modelUsed: d.model || 'nemotron-3.5-super-vl:free' };
         }
+        errors.push('OpenRouter Vision: ' + (d.error?.message || `HTTP ${r.status}`));
       }
-      throw new Error('Image read karne ke liye Gemini ya OpenRouter API Key chahiye (⚙️ Setup).');
+      throw new Error(errors.length ? errors.join(' | ') : 'Image read karne ke liye Gemini ya OpenRouter Key chahiye (⚙️ Setup).');
     }
 
     async function extractTestCasesFromQuestion() {
       const q = questionBox.value.trim();
       const hasImgs = pastedImages.length > 0;
       if (!q && !hasImgs) {
-        arenaStatus.textContent = '⚠️ Pehle coding question paste karo ya image Ctrl+V karo!';
+        setArenaProgress(null, '⚠️ Pehle coding question paste karo ya image Ctrl+V karo!');
         return;
       }
-      arenaStatus.textContent = hasImgs
+      setArenaProgress(30, hasImgs
         ? '👁️ Reading screenshot(s) & extracting test cases...'
-        : '🧪 Extracting standardized stdin/stdout test cases...';
+        : '🧪 Extracting standardized stdin/stdout test cases...');
 
       const prompt = `Analyze this coding problem${hasImgs ? ' from the provided screenshot(s)' : ''} and extract:
 1. Complete exact problem statement, constraints, and examples under "problem_text".
 2. Clean standardized stdin/stdout format under "io_contract".
 3. Test cases (sample examples from the problem + 1 edge test case) under "test_cases".
 
-${q ? `ADDITIONAL USER TEXT:\n${q}\n` : ''}
+${q && !hasImgs ? `PROBLEM TEXT:\n${q}\n` : (q ? `ADDITIONAL USER NOTE:\n${q}\n` : '')}
 RULES:
-1. Convert any LeetCode-style parameters into simple whitespace/newline-separated stdin lines (e.g., first line N or array elements space-separated, next line target, etc.) so ANY standalone program can read stdin and print stdout.
-2. Expected output must match exact printed stdout (e.g. "[0, 1]" or "0 1" — state exact format in io_contract!).
+1. Convert any LeetCode-style parameters into simple whitespace/newline-separated stdin lines (e.g., first line N or array elements space-separated, next line target, etc.) so ANY standalone C/C++ program can read stdin and print stdout.
+2. Expected output must match exact printed stdout (state exact format in io_contract!).
 3. Respond ONLY with valid JSON:
 {
   "problem_text": "Full extracted problem description, constraints, and examples",
@@ -1297,31 +1463,43 @@ RULES:
     readImgBtn.addEventListener('click', async () => {
       try {
         await extractTestCasesFromQuestion();
-        arenaStatus.textContent = `✅ Screenshot read & ${testCases.length} test case(s) extracted!`;
+        setArenaProgress(100, `✅ Screenshot read & ${testCases.length} test case(s) extracted!`);
+        setTimeout(() => setArenaProgress(null), 1500);
       } catch (e) {
-        arenaStatus.textContent = `❌ Image read failed: ${e.message}`;
+        setArenaProgress(null, `❌ Image read failed: ${e.message}`);
       }
     });
 
     document.getElementById('extractTcBtn').addEventListener('click', async () => {
       try {
         await extractTestCasesFromQuestion();
-        arenaStatus.textContent = `✅ Extracted ${testCases.length} test case(s)!`;
+        setArenaProgress(100, `✅ Extracted ${testCases.length} test case(s)!`);
+        setTimeout(() => setArenaProgress(null), 1500);
       } catch (e) {
-        arenaStatus.textContent = `❌ Extract failed: ${e.message}`;
+        setArenaProgress(null, `❌ Extract failed: ${e.message}`);
       }
     });
 
+    // =========================================================================
+    // Real Compiler Execution Engine (Godbolt Primary + Queued Wandbox Fallback)
+    // Eliminates HTTP 429 rate-limit errors completely!
+    // =========================================================================
+    const GODBOLT_COMPILER = {
+      c: 'cg141',
+      cpp: 'g141',
+      python: 'python312'
+    };
+
     const WANDBOX_COMPILER = {
-      python: 'cpython-3.15.2',
+      c: 'gcc-13.2.0-c',
       cpp: 'gcc-13.2.0',
+      python: 'cpython-3.15.2',
       java: 'openjdk-jdk-21+35',
       javascript: 'nodejs-20.17.0'
     };
 
     function prepareCodeForCompiler(lang, code) {
       if (lang === 'java') {
-        // Wandbox compiles as prog.java — non-public Main or public class prog
         let fixed = code.replace(/\bpublic\s+class\s+\w+/g, 'public class prog');
         if (!/\bclass\s+prog\b/.test(fixed)) {
           fixed = fixed.replace(/\bclass\s+(Main|Solution)\b/g, 'public class prog');
@@ -1340,24 +1518,80 @@ RULES:
         .trim();
     }
 
-    async function executeCodeOnWandbox(lang, code, stdin) {
-      const compiler = WANDBOX_COMPILER[lang] || WANDBOX_COMPILER.python;
-      const prepared = prepareCodeForCompiler(lang, code);
-      const res = await fetch('https://wandbox.org/api/compile.json', {
+    let compilerQueue = Promise.resolve();
+    function enqueueCompiler(taskFn) {
+      const next = compilerQueue.then(() => taskFn(), () => taskFn());
+      compilerQueue = next.catch(() => {});
+      return next;
+    }
+
+    async function executeOnGodbolt(lang, code, stdin) {
+      const cid = GODBOLT_COMPILER[lang];
+      if (!cid) return null;
+      const userArgs = lang === 'c' ? '-O2 -std=c11 -lm' : (lang === 'cpp' ? '-O2 -std=c++17' : '');
+      const res = await fetch(`https://godbolt.org/api/compiler/${cid}/compile`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ compiler, code: prepared, stdin: stdin || '' })
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        body: JSON.stringify({
+          source: code,
+          options: {
+            userArguments: userArgs,
+            executeParameters: { args: [], stdin: stdin || '' },
+            compilerOptions: { executorRequest: true },
+            filters: { execute: true }
+          }
+        })
       });
-      if (!res.ok) throw new Error(`Compiler HTTP ${res.status}`);
+      if (!res.ok) throw new Error(`Godbolt HTTP ${res.status}`);
       const d = await res.json();
-      if (d.compiler_error && d.compiler_error.trim()) {
-        return { ok: false, stdout: '', error: d.compiler_error.trim().slice(0, 220) };
+      const buildErr = (d.buildResult?.stderr || []).map(x => x.text).join('\n').trim();
+      if (d.buildResult && d.buildResult.code !== 0) {
+        return { ok: false, stdout: '', error: (buildErr || 'Compile Error').slice(0, 220) };
       }
-      if (d.status !== '0') {
-        const errTxt = (d.program_error || d.compiler_message || `Exit ${d.status}`).trim();
-        return { ok: false, stdout: d.program_output || '', error: errTxt.slice(0, 220) };
+      const out = (d.stdout || []).map(x => x.text).join('\n');
+      const err = (d.stderr || []).map(x => x.text).join('\n').trim();
+      if (d.code !== 0) {
+        return { ok: false, stdout: out, error: (err || `Runtime Exit ${d.code}`).slice(0, 220) };
       }
-      return { ok: true, stdout: d.program_output || '', error: '' };
+      return { ok: true, stdout: out, error: '' };
+    }
+
+    async function executeOnWandboxWithRetry(lang, code, stdin) {
+      const compiler = WANDBOX_COMPILER[lang] || WANDBOX_COMPILER.c;
+      const prepared = prepareCodeForCompiler(lang, code);
+      for (let attempt = 0; attempt < 3; attempt++) {
+        if (attempt > 0) await new Promise(r => setTimeout(r, 700 * attempt));
+        const res = await fetch('https://wandbox.org/api/compile.json', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ compiler, code: prepared, stdin: stdin || '' })
+        });
+        if (res.status === 429) continue;
+        if (!res.ok) throw new Error(`Compiler HTTP ${res.status}`);
+        const d = await res.json();
+        if (d.compiler_error && d.compiler_error.trim()) {
+          return { ok: false, stdout: '', error: d.compiler_error.trim().slice(0, 220) };
+        }
+        if (d.status !== '0') {
+          const errTxt = (d.program_error || d.compiler_message || `Exit ${d.status}`).trim();
+          return { ok: false, stdout: d.program_output || '', error: errTxt.slice(0, 220) };
+        }
+        return { ok: true, stdout: d.program_output || '', error: '' };
+      }
+      throw new Error('Compiler rate limited (429)');
+    }
+
+    function executeCodeReal(lang, code, stdin) {
+      return enqueueCompiler(async () => {
+        if (GODBOLT_COMPILER[lang]) {
+          try {
+            const g = await executeOnGodbolt(lang, code, stdin);
+            if (g) return g;
+          } catch (e) {}
+        }
+        await new Promise(r => setTimeout(r, 220));
+        return await executeOnWandboxWithRetry(lang, code, stdin);
+      });
     }
 
     async function scoreCodeWithJudge(question, lang, code, passedCount, totalCount) {
@@ -1408,34 +1642,108 @@ Respond ONLY with valid JSON:
 
     async function testAndScoreEntry(entry) {
       if (!entry.code) return;
-      const lang = langSelect.value;
+      const lang = entry.lang || langSelect.value;
       const question = questionBox.value.trim();
 
+      // Clear stale score atomically before running new tests
+      entry.score = null;
+      entry.testResults = [];
+      entry.statusText = '🧪 Testing...';
+      renderArenaCards();
+
       if (testCases.length === 0) {
-        entry.testResults = [];
         entry.score = await scoreCodeWithJudge(question, lang, entry.code, 0, 0);
+        entry.statusText = '✅ Done';
         return;
       }
 
       const results = [];
       for (const tc of testCases) {
         try {
-          const exec = await executeCodeOnWandbox(lang, entry.code, tc.stdin);
+          const exec = await executeCodeReal(lang, entry.code, tc.stdin);
           const got = normalizeOut(exec.stdout);
           const exp = normalizeOut(tc.expected);
           const pass = exec.ok && got === exp;
           results.push({
+            stdin: tc.stdin,
             pass,
             got: exec.ok ? got : (exec.error || 'Runtime Error'),
             expected: exp
           });
         } catch (err) {
-          results.push({ pass: false, got: err.message, expected: tc.expected });
+          results.push({ stdin: tc.stdin, pass: false, got: err.message, expected: tc.expected });
         }
       }
-      entry.testResults = results;
       const passed = results.filter(r => r.pass).length;
-      entry.score = await scoreCodeWithJudge(question, lang, entry.code, passed, results.length);
+      const computedScore = await scoreCodeWithJudge(question, lang, entry.code, passed, results.length);
+      entry.testResults = results;
+      entry.score = computedScore;
+      entry.statusText = '✅ Done';
+    }
+
+    async function rethinkEntry(entry) {
+      if (!entry || !entry.code) return;
+      const lang = entry.lang || langSelect.value;
+      const langLabel = lang === 'c' ? 'C (C11)' : lang === 'cpp' ? 'C++ (C++17)' : lang;
+      const question = questionBox.value.trim();
+
+      const failedList = (entry.testResults || [])
+        .map((t, idx) => ({ idx: idx + 1, ...t }))
+        .filter(t => !t.pass);
+
+      const failDetails = failedList.length > 0
+        ? failedList.map(f => `Test #${f.idx}:\nSTDIN:\n${f.stdin}\nExpected:\n${f.expected}\nActual/Error:\n${f.got}`).join('\n\n')
+        : 'User requested optimization & edge-case review.';
+
+      entry.statusText = '🔄 Rethinking...';
+      entry.score = null;
+      renderArenaCards();
+      setArenaProgress(50, `🔄 ${entry.name} is rethinking & checking its mistake...`);
+
+      const rethinkPrompt = `You are a Codeforces Grandmaster competitive programmer. Your previous ${langLabel} solution failed test cases or needs fixing.
+
+PROBLEM:
+${question}
+
+${ioContract ? `STANDARDIZED INPUT/OUTPUT FORMAT:\n${ioContract}\n` : ''}
+YOUR PREVIOUS CODE:
+\`\`\`${lang}
+${entry.code}
+\`\`\`
+
+FAILED TEST CASES / ERRORS:
+${failDetails}
+
+TASK:
+1. Identify the EXACT bug/mistake in your previous code in 1-2 clear sentences.
+2. Fix the bug and write a COMPLETE, standalone, compilable ${langLabel} program (with main() reading from stdin and printing ONLY the answer to stdout).
+
+Respond ONLY with valid JSON:
+{
+  "mistake": "Clear explanation of what went wrong in previous code",
+  "code": "Complete fixed ${langLabel} code as a string"
+}`;
+
+      try {
+        const out = await AI_DEFS[entry.id].run(rethinkPrompt, pastedImages);
+        try {
+          const parsed = parseJsonSafe(out.text);
+          entry.mistake = parsed.mistake || 'Fixed logic / I/O formatting bug.';
+          entry.code = extractCodeBlock(parsed.code || out.text);
+        } catch {
+          entry.mistake = 'Regenerated & corrected code after checking failed test cases.';
+          entry.code = extractCodeBlock(out.text);
+        }
+        entry.error = '';
+        await testAndScoreEntry(entry);
+        setArenaProgress(100, `✅ ${entry.name} rethought & re-scored!`);
+        setTimeout(() => setArenaProgress(null), 1500);
+      } catch (err) {
+        entry.error = `Rethink failed: ${err.message}`;
+        entry.statusText = '❌ Failed';
+        setArenaProgress(null);
+      }
+      renderArenaCards();
     }
 
     function renderArenaCards() {
@@ -1445,7 +1753,6 @@ Respond ONLY with valid JSON:
         .sort((a, b) => b.score.total - a.score.total);
       const winnerId = ranked.length > 0 ? ranked[0].id : null;
 
-      // Leaderboard
       if (ranked.length === 0) {
         rankPills.innerHTML = '<span style="font-size:13px; color:var(--muted);">⏳ Waiting for scores...</span>';
         sendWinnerBtn.disabled = true;
@@ -1463,7 +1770,6 @@ Respond ONLY with valid JSON:
         };
       }
 
-      // Sort cards by score descending (or pending at bottom)
       const ordered = [...entries].sort((a, b) => (b.score?.total ?? -1) - (a.score?.total ?? -1));
       cardsGrid.innerHTML = '';
 
@@ -1482,6 +1788,7 @@ Respond ONLY with valid JSON:
 
         const passed = (entry.testResults || []).filter(t => t.pass).length;
         const totalTc = (entry.testResults || []).length;
+        const hasFailedTc = totalTc > 0 && passed < totalTc;
 
         const sbHtml = entry.score ? `
           <div class="score-breakdown">
@@ -1491,6 +1798,10 @@ Respond ONLY with valid JSON:
           </div>
           ${entry.score.verdict ? `<div style="font-size:11px; color:var(--muted);">${escHtml(entry.score.verdict)}</div>` : ''}
         ` : '';
+
+        const mistakeHtml = entry.mistake
+          ? `<div class="mistake-box"><strong>🐛 Mistake Found &amp; Fixed:</strong> ${escHtml(entry.mistake)}</div>`
+          : '';
 
         const tcHtml = (entry.testResults && entry.testResults.length > 0) ? `
           <div class="tc-results">
@@ -1513,15 +1824,17 @@ Respond ONLY with valid JSON:
           <div class="ai-card-head">
             <div class="ai-name">
               <span>${escHtml(entry.name)}</span>
-              <span style="font-size:10px; color:var(--muted); font-weight:500;">(${escHtml(entry.modelUsed || entry.badge)})</span>
+              <span style="font-size:10px; color:var(--muted); font-weight:500;">(${escHtml((entry.lang || 'c').toUpperCase())} • ${escHtml(entry.modelUsed || entry.badge)})</span>
             </div>
             ${badgeHtml}
           </div>
           ${sbHtml}
+          ${mistakeHtml}
           ${tcHtml}
           ${bodyHtml}
           <div class="card-actions">
             <button class="btn-green btn-sm" data-send="${entry.id}" ${entry.code ? '' : 'disabled'}>⌨️ Send to Keyboard (ON)</button>
+            <button class="${hasFailedTc ? 'btn-rethink' : 'btn-sec'} btn-sm" data-rethink="${entry.id}" ${entry.code ? '' : 'disabled'}>🔄 Rethink &amp; Fix</button>
             <button class="btn-sec btn-sm" data-copy="${entry.id}" ${entry.code ? '' : 'disabled'}>📋 Copy</button>
             <button class="btn-sec btn-sm" data-retest="${entry.id}" ${entry.code ? '' : 'disabled'}>🧪 Run Tests</button>
           </div>
@@ -1533,6 +1846,12 @@ Respond ONLY with valid JSON:
         btn.addEventListener('click', () => {
           const e = aiResults.get(btn.dataset.send);
           if (e && e.code) pushKeyboardState(true, e.code);
+        });
+      });
+      cardsGrid.querySelectorAll('button[data-rethink]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const e = aiResults.get(btn.dataset.rethink);
+          if (e && e.code) await rethinkEntry(e);
         });
       });
       cardsGrid.querySelectorAll('button[data-copy]').forEach(btn => {
@@ -1550,21 +1869,47 @@ Respond ONLY with valid JSON:
           const e = aiResults.get(btn.dataset.retest);
           if (!e || !e.code) return;
           btn.disabled = true;
-          btn.textContent = '⏳ Testing...';
           await testAndScoreEntry(e);
           renderArenaCards();
         });
       });
     }
 
-    document.getElementById('solveAllBtn').addEventListener('click', async () => {
+    function buildCompetitivePrompt(question, lang) {
+      const langRules = lang === 'c'
+        ? 'Use strict standard C (C11/C17) with <stdio.h>, <stdlib.h>, <string.h>, <math.h> and int main(void). NEVER write C++ syntax or missing main().'
+        : lang === 'cpp'
+          ? 'Use modern C++17 (<bits/stdc++.h> or standard headers, ios::sync_with_stdio(false); cin.tie(nullptr);) with int main().'
+          : lang === 'java'
+            ? 'Use "public class Main" with public static void main(String[] args).'
+            : `Write clean standalone ${lang}.`;
+
+      return `You are a Codeforces Grandmaster & ICPC World Finalist competitive programmer.
+Solve this problem in ${lang.toUpperCase()} with optimal time and space complexity.
+
+PROBLEM:
+${question}
+
+${ioContract ? `STANDARDIZED INPUT/OUTPUT FORMAT (MUST FOLLOW 100%):
+${ioContract}
+` : 'Write a complete standalone program reading from stdin and printing ONLY the final answer to stdout.'}
+
+STRICT COMPETITIVE PROGRAMMING RULES:
+1. ${langRules}
+2. Your program MUST read input from stdin and print ONLY the final answer to stdout (NO prompts like "Enter N:", NO extra text).
+3. NEVER output only a helper function without main() — it MUST compile and run directly from stdin.
+4. Handle all edge cases (n=0, n=1, negative numbers, duplicates, integer overflow using long long).
+5. Output ONLY ONE code block (\`\`\`${lang} ... \`\`\`).`;
+    }
+
+    async function runSolveAll() {
       if (!questionBox.value.trim() && pastedImages.length === 0) {
-        arenaStatus.textContent = '⚠️ Pehle coding question paste karo ya screenshot Ctrl+V karo!';
+        setArenaProgress(null, '⚠️ Pehle coding question paste karo ya screenshot Ctrl+V karo!');
         return;
       }
       const selectedIds = Array.from(document.querySelectorAll('#modelSelector input:checked')).map(i => i.value);
       if (selectedIds.length === 0) {
-        arenaStatus.textContent = '⚠️ Kam se kam 1 AI select karo!';
+        setArenaProgress(null, '⚠️ Kam se kam 1 AI select karo!');
         return;
       }
 
@@ -1572,19 +1917,19 @@ Respond ONLY with valid JSON:
       solveBtn.disabled = true;
       aiResults.clear();
 
-      // Step 1: Read screenshot(s) if newly attached/dirty & extract standardized stdin/stdout test cases
       if ((pastedImages.length > 0 && (imagesDirty || !questionBox.value.trim())) || testCases.length === 0 || !ioContract) {
         try {
+          setArenaProgress(20, '👁️ Reading question & extracting test cases...');
           await extractTestCasesFromQuestion();
         } catch (e) {
-          arenaStatus.textContent = `⚠️ Image/Test extract warning: ${e.message}`;
+          setArenaProgress(25, `⚠️ Test extract warning: ${e.message}`);
         }
       }
 
       const question = questionBox.value.trim();
       if (!question && pastedImages.length === 0) {
         solveBtn.disabled = false;
-        arenaStatus.textContent = '❌ Question read nahi ho paya. API key check karo.';
+        setArenaProgress(null, '❌ Question read nahi ho paya. API key check karo.');
         return;
       }
 
@@ -1595,63 +1940,60 @@ Respond ONLY with valid JSON:
           id,
           name: def.name,
           badge: def.badge,
+          lang,
           statusText: '⏳ Solving...',
           code: '',
+          mistake: '',
           error: '',
           testResults: [],
           score: null
         });
       }
       renderArenaCards();
-      arenaStatus.textContent = `🚀 Solving across ${selectedIds.length} AIs in parallel...`;
+      setArenaProgress(45, `🚀 Solving in ${lang.toUpperCase()} across ${selectedIds.length} AIs...`);
 
-      const solvePrompt = `Solve this competitive coding problem in ${lang}.
+      const solvePrompt = buildCompetitivePrompt(question, lang);
+      let completedCount = 0;
 
-PROBLEM:
-${question}
-
-${ioContract ? `STANDARDIZED INPUT/OUTPUT FORMAT (MUST FOLLOW EXACTLY):
-${ioContract}
-` : 'Write a complete standalone runnable program reading from stdin and printing ONLY the final answer to stdout.'}
-
-RULES:
-1. Output ONLY ONE complete, clean, bug-free ${lang} code block (\`\`\`${lang} ... \`\`\`).
-2. Do NOT print prompts like "Enter input:" — print ONLY the exact output.
-3. For Java: use "public class Main" with main(String[] args).
-4. Optimize Time & Space complexity.`;
-
-      // Step 2: Parallel AI Solve + Immediate Test & Score per AI
       await Promise.allSettled(selectedIds.map(async (id) => {
         const entry = aiResults.get(id);
         try {
           const out = await AI_DEFS[id].run(solvePrompt, pastedImages);
           entry.modelUsed = out.modelUsed;
           entry.code = extractCodeBlock(out.text);
-          entry.statusText = '🧪 Testing...';
-          renderArenaCards();
-
           await testAndScoreEntry(entry);
-          entry.statusText = '✅ Done';
         } catch (err) {
           entry.error = err.message;
         }
+        completedCount++;
+        const pct = 45 + Math.round((completedCount / selectedIds.length) * 55);
+        setArenaProgress(pct, `⚡ Progress: ${completedCount}/${selectedIds.length} AIs evaluated...`);
         renderArenaCards();
       }));
 
       solveBtn.disabled = false;
-      arenaStatus.textContent = `✅ Complete! Checked ${testCases.length} test case(s) across ${selectedIds.length} AIs.`;
-    });
+      setArenaProgress(100, `✅ Complete! Tested ${testCases.length} test case(s) in ${lang.toUpperCase()} across ${selectedIds.length} AIs.`);
+      setTimeout(() => setArenaProgress(null), 2000);
+    }
+
+    document.getElementById('solveAllBtn').addEventListener('click', runSolveAll);
 
     document.getElementById('runAllTestsBtn').addEventListener('click', async () => {
       const entries = Array.from(aiResults.values()).filter(e => e.code);
       if (entries.length === 0) {
-        arenaStatus.textContent = '⚠️ Pehle AI se solutions generate karo!';
+        setArenaProgress(null, '⚠️ Pehle AI se solutions generate karo!');
         return;
       }
-      arenaStatus.textContent = '🧪 Running all test cases & recalculating scores...';
-      await Promise.allSettled(entries.map(e => testAndScoreEntry(e)));
+      setArenaProgress(25, '🧪 Running all test cases sequentially (zero 429) & re-scoring...');
+      let done = 0;
+      await Promise.allSettled(entries.map(async (e) => {
+        await testAndScoreEntry(e);
+        done++;
+        setArenaProgress(25 + Math.round((done / entries.length) * 75), `🧪 Tested ${done}/${entries.length} AIs...`);
+      }));
       renderArenaCards();
-      arenaStatus.textContent = `✅ Re-scored ${entries.length} AI solutions on ${testCases.length} test case(s)!`;
+      setArenaProgress(100, `✅ Re-scored ${entries.length} AI solutions on ${testCases.length} test case(s)!`);
+      setTimeout(() => setArenaProgress(null), 1800);
     });
 
     renderTestCases();
