@@ -241,9 +241,11 @@
     function cleanTextForCount(raw) {
       let txt = (raw || '').replace(/\r\n/g, '\n').replace(/\r/g, '\n');
       if (stripEnterTab.checked) {
-        txt = txt.replace(/\t/g, '');
-        const lines = txt.split('\n');
-        txt = (smartIndent.checked ? lines.map(l => l.trimStart()) : lines).join('');
+        txt = txt
+          .replace(/\t/g, '')
+          .split('\n')
+          .map(l => l.trimStart().replace(/ {2,}/g, ' '))
+          .join('');
       } else if (smartIndent.checked) {
         txt = txt.split('\n').map(l => l.trimStart()).join('\n');
       }
