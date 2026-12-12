@@ -446,6 +446,68 @@
       color: #fff;
     }
 
+    /* Amazon Survey & Context Memory */
+    .pick-banner {
+      background: rgba(34, 197, 94, 0.12);
+      border: 1px solid rgba(34, 197, 94, 0.45);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 13px;
+      font-weight: 700;
+      color: #86efac;
+      line-height: 1.35;
+    }
+    .lp-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+    .lp-pill {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(147, 51, 234, 0.18);
+      border: 1px solid rgba(168, 85, 247, 0.4);
+      color: #d8b4fe;
+    }
+    .survey-reason {
+      font-size: 12px;
+      line-height: 1.45;
+      color: var(--text);
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 10px;
+      white-space: pre-wrap;
+    }
+    .mem-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 220px;
+      overflow-y: auto;
+    }
+    .mem-item {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--accent);
+      border-radius: 8px;
+      padding: 7px 9px;
+      font-size: 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .mem-item-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      font-weight: 700;
+      color: #93c5fd;
+    }
+
     /* Remote Autotyper Tab */
     .remote-wrap {
       width: 100%;
@@ -562,6 +624,7 @@
       <span>⚡ Multi-AI Coding Arena</span>
       <div class="tabs">
         <button class="tab-btn active" id="tabArenaBtn">🧠 Coding Solver</button>
+        <button class="tab-btn" id="tabSurveyBtn">📋 Amazon Survey</button>
         <button class="tab-btn" id="tabRemoteBtn">⌨️ Remote Keyboard</button>
       </div>
     </div>
@@ -680,7 +743,103 @@
     </div>
   </main>
 
-  <!-- VIEW 2: REMOTE KEYBOARD AUTOTYPER -->
+  <!-- VIEW 2: AMAZON SURVEY / WORK SIMULATION / ASSESSMENT ARENA -->
+  <section class="view" id="surveyView">
+    <div class="arena-layout">
+      <!-- Left Pane: Survey Question + Models + Context & Intermediate Memory -->
+      <aside class="left-pane">
+        <div class="section-box" id="surveyQuestionSectionBox">
+          <div class="section-title">
+            <span>1. Amazon Assessment / Survey Question</span>
+            <select id="surveyModeSelect" style="width:auto; padding:4px 6px; font-size:11px;">
+              <option value="auto" selected>Auto Detect</option>
+              <option value="simulation">Work Simulation (Emails/Scenario)</option>
+              <option value="workstyle">Work Style (Likert / Most-Least)</option>
+              <option value="behavioral">Behavioral / Written Reply</option>
+            </select>
+          </div>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <span style="font-size:11px; color:var(--muted); white-space:nowrap;">🎯 Target Role:</span>
+            <input type="text" id="surveyRoleInput" value="Amazon SDE / Tech Assessment" style="padding:5px 8px; font-size:12px;" placeholder="e.g. Amazon SDE-1 / Operations / Support" />
+          </div>
+          <textarea id="surveyQuestionBox" style="min-height:120px; resize:vertical;" placeholder="Current survey / work-sim / intermediate follow-up question &amp; options paste karo YA screenshot Ctrl+V karo..."></textarea>
+          <div class="img-dropzone" id="surveyImgDropzone">
+            <div class="img-drop-head">
+              <span>📸 Screenshot: <strong>Ctrl+V</strong> paste, drag-drop, ya upload karo</span>
+              <div style="display:flex; gap:5px;">
+                <input type="file" id="surveyQImageInput" accept="image/*" multiple style="display:none;" />
+                <button class="btn-sec btn-sm" id="surveyUploadImgBtn" type="button" style="padding:3px 8px; font-size:11px;">📷 Upload</button>
+                <button class="btn-sec btn-sm" id="surveyReadImgBtn" type="button" style="padding:3px 8px; font-size:11px; display:none;">👁️ Read Image</button>
+                <button class="btn-sec btn-sm" id="surveyClearImgsBtn" type="button" style="padding:3px 8px; font-size:11px; display:none;">🗑️ Clear</button>
+              </div>
+            </div>
+            <div class="img-thumbs" id="surveyImgThumbs" style="display:none;"></div>
+          </div>
+          <label style="display:flex; align-items:center; gap:6px; font-size:12px; color:var(--muted); cursor:pointer;">
+            <input type="checkbox" id="surveyAutoMemChk" style="width:auto;" checked />
+            🧠 Auto-save Consensus Winner into Intermediate Memory (next Qs use it)
+          </label>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button class="btn-primary" id="surveySolveBtn" style="flex:1; min-width:160px;">🚀 Ask All AIs (Use Memory)</button>
+            <button class="btn-sec btn-sm" id="surveyPinContextBtn" type="button" title="Save current text/screenshot into Context Memory without solving">🧠 Save Context Only</button>
+            <button class="btn-sec btn-sm" id="surveyNextQBtn" type="button" title="Clear current question box for next intermediate question (keeps Memory)">➡️ Next Q</button>
+          </div>
+          <div class="arena-progress-wrap" id="surveyProgressWrap">
+            <div class="arena-progress-track">
+              <div class="arena-progress-fill" id="surveyProgressFill"></div>
+            </div>
+          </div>
+          <div id="surveyStatus" style="font-size:12px; color:var(--muted);">Ready. Background context ya Q1 paste/Ctrl+V karo — aage ke sabhi intermediate questions memory use karenge!</div>
+        </div>
+
+        <div class="section-box">
+          <div class="section-title">
+            <span>2. Select AIs to Consult</span>
+            <span style="font-size:11px; text-transform:none;">Amazon LP Consensus</span>
+          </div>
+          <div class="model-grid" id="surveyModelSelector"></div>
+        </div>
+
+        <div class="section-box">
+          <div class="section-title">
+            <span>3. Context &amp; Intermediate Memory</span>
+            <div style="display:flex; gap:6px;">
+              <input type="file" id="surveyCtxImageInput" accept="image/*" multiple style="display:none;" />
+              <button class="btn-sec btn-sm" id="surveyCtxImgBtn" type="button" title="OCR background email/story/chart screenshot into Context">📷 OCR Context</button>
+              <button class="btn-red btn-sm" id="surveyResetMemBtn" type="button">🧹 Reset</button>
+            </div>
+          </div>
+          <div style="font-size:11px; color:var(--muted);">📌 Pinned Scenario / Emails / Constraints (auto-sent to every AI):</div>
+          <textarea id="surveyContextBox" style="min-height:86px; resize:vertical; font-size:12px;" placeholder="Yahan scenario story, manager emails, team members, charts ya background rules auto-save honge (ya khud paste karo)..."></textarea>
+          <div style="display:flex; justify-content:space-between; align-items:center; font-size:11px; color:var(--muted); margin-top:2px;">
+            <span>🔗 Answered Questions History (<span id="surveyHistCount">0</span> saved)</span>
+            <button class="btn-sec btn-sm" id="surveyAddHistBtn" type="button" style="padding:2px 8px; font-size:10px;">+ Add Manual Q&amp;A</button>
+          </div>
+          <div class="mem-list" id="surveyHistoryList"></div>
+        </div>
+      </aside>
+
+      <!-- Right Pane: Consensus Leaderboard + AI Answers -->
+      <section class="right-pane">
+        <div class="leaderboard" id="surveyLeaderboardBar">
+          <div class="rank-pills" id="surveyRankPills">
+            <span style="font-size:13px; color:var(--muted);">🏆 Solve karne par multi-AI Consensus Pick, Leadership Principles aur Consistency score yahan dikhega.</span>
+          </div>
+          <button class="btn-gold btn-sm" id="surveySendWinnerBtn" disabled>⌨️ Send Winner to Keyboard</button>
+        </div>
+
+        <div class="cards-grid" id="surveyCardsGrid">
+          <div class="section-box" style="grid-column: 1 / -1; text-align:center; padding:40px 20px; color:var(--muted);">
+            <div style="font-size:28px; margin-bottom:8px;">📋🧠⚖️</div>
+            <div style="font-size:15px; font-weight:600; color:var(--text);">Amazon Survey, Work Simulation &amp; Intermediate Memory Solver</div>
+            <div style="font-size:13px; margin-top:6px;">Background context/screenshots save karo ➔ Q1, Q2, Q3 sequential questions solve karo ➔ Har AI pichhle context &amp; aapke chosen answers ko yaad rakh kar consistent &amp; LP-aligned answer dega!</div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </section>
+
+  <!-- VIEW 3: REMOTE KEYBOARD AUTOTYPER -->
   <section class="view" id="remoteView">
     <div class="remote-wrap">
       <div class="section-box">
@@ -777,19 +936,27 @@
     // Tabs & Setup Modal
     // =========================================================================
     const tabArenaBtn = document.getElementById('tabArenaBtn');
+    const tabSurveyBtn = document.getElementById('tabSurveyBtn');
     const tabRemoteBtn = document.getElementById('tabRemoteBtn');
     const arenaView = document.getElementById('arenaView');
+    const surveyView = document.getElementById('surveyView');
     const remoteView = document.getElementById('remoteView');
     const setupModal = document.getElementById('setupModal');
 
     function switchTab(tab) {
-      const isArena = tab === 'arena';
-      tabArenaBtn.classList.toggle('active', isArena);
-      tabRemoteBtn.classList.toggle('active', !isArena);
-      arenaView.classList.toggle('active', isArena);
-      remoteView.classList.toggle('active', !isArena);
+      const views = {
+        arena: [tabArenaBtn, arenaView],
+        survey: [tabSurveyBtn, surveyView],
+        remote: [tabRemoteBtn, remoteView]
+      };
+      for (const [k, [btn, el]] of Object.entries(views)) {
+        const active = k === tab;
+        btn.classList.toggle('active', active);
+        el.classList.toggle('active', active);
+      }
     }
     tabArenaBtn.addEventListener('click', () => switchTab('arena'));
+    tabSurveyBtn.addEventListener('click', () => switchTab('survey'));
     tabRemoteBtn.addEventListener('click', () => switchTab('remote'));
 
     document.getElementById('openSetupBtn').addEventListener('click', () => {
@@ -1394,11 +1561,10 @@
       renderImageThumbs();
     });
 
-    // Bulletproof Ctrl+V paste support (handles both clipboardData.files and clipboardData.items)
-    document.addEventListener('paste', async (e) => {
-      if (!arenaView.classList.contains('active')) return;
+    // Bulletproof Ctrl+V paste support (routes to active tab: Coding Arena or Amazon Survey)
+    function extractClipboardImages(e) {
       const dt = e.clipboardData;
-      if (!dt) return;
+      if (!dt) return [];
       let imgFiles = Array.from(dt.files || []).filter(f => f && (!f.type || f.type.startsWith('image/')));
       if (imgFiles.length === 0 && dt.items) {
         imgFiles = Array.from(dt.items)
@@ -1406,9 +1572,19 @@
           .map(it => it.getAsFile())
           .filter(Boolean);
       }
-      if (imgFiles.length > 0) {
+      return imgFiles;
+    }
+
+    document.addEventListener('paste', async (e) => {
+      const imgFiles = extractClipboardImages(e);
+      if (imgFiles.length === 0) return;
+      if (arenaView.classList.contains('active')) {
         e.preventDefault();
         await addImageFiles(imgFiles, true);
+      } else if (surveyView.classList.contains('active')) {
+        e.preventDefault();
+        const target = document.activeElement === surveyContextBox ? 'context' : 'question';
+        await addSurveyImageFiles(imgFiles, target);
       }
     });
 
@@ -2325,6 +2501,641 @@ STRICT COMPETITIVE PROGRAMMING RULES:
     });
 
     renderTestCases();
+
+    // =========================================================================
+    // AMAZON SURVEY / WORK SIMULATION + CONTEXT & INTERMEDIATE MEMORY ARENA
+    // =========================================================================
+    const SURVEY_STORE = {
+      context: 'amazon_survey_context',
+      history: 'amazon_survey_history',
+      role: 'amazon_survey_role'
+    };
+
+    const surveyModeSelect = document.getElementById('surveyModeSelect');
+    const surveyRoleInput = document.getElementById('surveyRoleInput');
+    const surveyQuestionBox = document.getElementById('surveyQuestionBox');
+    const surveyImgDropzone = document.getElementById('surveyImgDropzone');
+    const surveyImgThumbs = document.getElementById('surveyImgThumbs');
+    const surveyQImageInput = document.getElementById('surveyQImageInput');
+    const surveyReadImgBtn = document.getElementById('surveyReadImgBtn');
+    const surveyClearImgsBtn = document.getElementById('surveyClearImgsBtn');
+    const surveyAutoMemChk = document.getElementById('surveyAutoMemChk');
+    const surveyStatus = document.getElementById('surveyStatus');
+    const surveyProgressWrap = document.getElementById('surveyProgressWrap');
+    const surveyProgressFill = document.getElementById('surveyProgressFill');
+    const surveyContextBox = document.getElementById('surveyContextBox');
+    const surveyCtxImageInput = document.getElementById('surveyCtxImageInput');
+    const surveyHistoryList = document.getElementById('surveyHistoryList');
+    const surveyHistCount = document.getElementById('surveyHistCount');
+    const surveyRankPills = document.getElementById('surveyRankPills');
+    const surveySendWinnerBtn = document.getElementById('surveySendWinnerBtn');
+    const surveyCardsGrid = document.getElementById('surveyCardsGrid');
+    const surveyModelSelector = document.getElementById('surveyModelSelector');
+
+    // Sync AI selector chips dynamically from Coding Arena selector (single source of truth)
+    document.querySelectorAll('#modelSelector .model-chip').forEach(chip => {
+      surveyModelSelector.appendChild(chip.cloneNode(true));
+    });
+
+    let surveyPastedImages = [];
+    let surveyImagesDirty = false;
+    let surveyResults = new Map();
+    let surveyHistory = [];
+    let activeHistoryEntryId = null;
+
+    function loadSurveyStorage() {
+      const savedCtx = localStorage.getItem(SURVEY_STORE.context);
+      const savedRole = localStorage.getItem(SURVEY_STORE.role);
+      const savedHist = localStorage.getItem(SURVEY_STORE.history);
+      if (savedCtx) surveyContextBox.value = savedCtx;
+      if (savedRole) surveyRoleInput.value = savedRole;
+      try {
+        const parsed = savedHist ? JSON.parse(savedHist) : [];
+        if (Array.isArray(parsed)) surveyHistory = parsed;
+      } catch {}
+    }
+
+    function saveSurveyStorage() {
+      localStorage.setItem(SURVEY_STORE.context, surveyContextBox.value || '');
+      localStorage.setItem(SURVEY_STORE.role, surveyRoleInput.value || '');
+      localStorage.setItem(SURVEY_STORE.history, JSON.stringify(surveyHistory));
+    }
+
+    surveyContextBox.addEventListener('input', saveSurveyStorage);
+    surveyRoleInput.addEventListener('input', saveSurveyStorage);
+
+    function setSurveyProgress(pct, msg) {
+      if (typeof msg === 'string') surveyStatus.textContent = msg;
+      if (pct === null || pct === undefined) {
+        surveyProgressWrap.classList.remove('active');
+        surveyProgressFill.style.width = '0%';
+      } else {
+        surveyProgressWrap.classList.add('active');
+        surveyProgressFill.style.width = `${Math.max(4, Math.min(100, pct))}%`;
+      }
+    }
+
+    function appendContextFact(newFacts) {
+      const clean = String(newFacts || '').trim();
+      if (!clean) return;
+      const cur = surveyContextBox.value.trim();
+      if (cur && cur.includes(clean)) return;
+      surveyContextBox.value = cur ? `${cur}\n\n${clean}` : clean;
+      saveSurveyStorage();
+    }
+
+    function renderSurveyHistory() {
+      surveyHistCount.textContent = String(surveyHistory.length);
+      surveyHistoryList.innerHTML = '';
+      if (surveyHistory.length === 0) {
+        surveyHistoryList.innerHTML = '<div style="font-size:11px; color:var(--muted);">Abhi koi answered question memory me nahi hai. Pehla question solve karne par yahan save hoga.</div>';
+        return;
+      }
+      surveyHistory.forEach((h, idx) => {
+        const div = document.createElement('div');
+        div.className = 'mem-item';
+        div.innerHTML = `
+          <div class="mem-item-head">
+            <span>Q${idx + 1}: ${escHtml((h.question || '').slice(0, 75))}${(h.question || '').length > 75 ? '...' : ''}</span>
+            <button class="btn-red btn-sm" type="button" data-hist-del="${idx}" style="padding:1px 6px; font-size:10px;">✕</button>
+          </div>
+          <div style="color:#86efac; font-weight:600;">✅ ${escHtml(h.pick || 'Saved')}</div>
+          ${h.lps && h.lps.length ? `<div style="color:#d8b4fe;">🏷️ ${escHtml(h.lps.join(', '))}</div>` : ''}
+        `;
+        surveyHistoryList.appendChild(div);
+      });
+      surveyHistoryList.querySelectorAll('button[data-hist-del]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          surveyHistory.splice(Number(btn.dataset.histDel), 1);
+          saveSurveyStorage();
+          renderSurveyHistory();
+        });
+      });
+    }
+
+    function upsertSurveyHistory(questionText, entry) {
+      if (!entry || !entry.pick) return;
+      const item = {
+        id: activeHistoryEntryId || ('q_' + Date.now()),
+        question: questionText.trim().slice(0, 450),
+        pick: entry.pick,
+        pickKey: entry.pickKey || '',
+        lps: Array.isArray(entry.lps) ? entry.lps : [],
+        reasoning: (entry.reasoning || '').slice(0, 300),
+        by: entry.name || 'Consensus'
+      };
+      const existingIdx = surveyHistory.findIndex(x => x.id === item.id);
+      if (existingIdx !== -1) {
+        surveyHistory[existingIdx] = item;
+      } else {
+        activeHistoryEntryId = item.id;
+        surveyHistory.push(item);
+      }
+      saveSurveyStorage();
+      renderSurveyHistory();
+    }
+
+    function renderSurveyImageThumbs() {
+      const hasImgs = surveyPastedImages.length > 0;
+      surveyImgThumbs.style.display = hasImgs ? 'flex' : 'none';
+      surveyReadImgBtn.style.display = hasImgs ? 'inline-block' : 'none';
+      surveyClearImgsBtn.style.display = hasImgs ? 'inline-block' : 'none';
+      surveyImgThumbs.innerHTML = '';
+      surveyPastedImages.forEach((im, idx) => {
+        const wrap = document.createElement('div');
+        wrap.className = 'img-thumb';
+        wrap.innerHTML = `
+          <img src="${im.dataUrl}" alt="Survey screenshot ${idx + 1}" />
+          <button class="img-del" type="button" data-simg-del="${idx}">✕</button>
+        `;
+        surveyImgThumbs.appendChild(wrap);
+      });
+      surveyImgThumbs.querySelectorAll('button[data-simg-del]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          surveyPastedImages.splice(Number(btn.dataset.simgDel), 1);
+          renderSurveyImageThumbs();
+        });
+      });
+    }
+
+    async function extractSurveyFromImages(imgs, target = 'question') {
+      if (!imgs || imgs.length === 0) return;
+      setSurveyProgress(35, target === 'context'
+        ? '👁️ Reading background context screenshot into Memory...'
+        : '👁️ Reading survey question, options & any side context...');
+
+      const prompt = target === 'context'
+        ? `Extract ALL background context from these Amazon job assessment / work simulation screenshot(s): emails, chat messages, stakeholder names & roles, schedules, numbers/metrics, policies, and constraints.
+Respond ONLY with valid JSON:
+{
+  "context_summary": "Detailed bulleted/structured summary capturing every important fact, name, metric, and rule."
+}`
+        : `Read this Amazon job assessment / work simulation / work style survey screenshot carefully and extract:
+1. Any NEW background context shown (emails, Chime/Slack messages, charts, tables, company info, role instructions) under "new_context_facts" (empty string if only a standalone question is shown).
+2. The EXACT current question stem + ALL answer options (preserve exact labels A/B/C/D, 1-5, Most/Least Effective, or Likert Left/Right statements) under "question_text".
+Respond ONLY with valid JSON:
+{
+  "new_context_facts": "Background story/email/data facts if present, else empty string",
+  "question_text": "Complete exact question and every option/scale verbatim"
+}`;
+
+      const res = await runVisionPrompt(prompt, imgs);
+      const parsed = parseJsonSafe(res.text);
+      if (target === 'context') {
+        appendContextFact(parsed.context_summary || res.text);
+        setSurveyProgress(100, '✅ Background context saved to Memory!');
+      } else {
+        if (parsed.new_context_facts && parsed.new_context_facts.trim()) {
+          appendContextFact(parsed.new_context_facts.trim());
+        }
+        if (parsed.question_text && parsed.question_text.trim()) {
+          surveyQuestionBox.value = parsed.question_text.trim();
+        }
+        surveyImagesDirty = false;
+        setSurveyProgress(100, '✅ Screenshot extracted! Ab "🚀 Ask All AIs" dabao.');
+      }
+      setTimeout(() => setSurveyProgress(null), 1500);
+    }
+
+    async function addSurveyImageFiles(files, target = 'question') {
+      const imgs = Array.from(files || []).filter(f => f && ((f.type && f.type.startsWith('image/')) || f.type === ''));
+      if (imgs.length === 0) return false;
+      setSurveyProgress(15, `📸 Processing ${imgs.length} screenshot(s)...`);
+      const processed = [];
+      for (const f of imgs) {
+        try { processed.push(await compressImageFile(f)); } catch {}
+      }
+      if (processed.length === 0) {
+        setSurveyProgress(null, '❌ Clipboard data valid image nahi thi.');
+        return false;
+      }
+      if (target === 'context') {
+        try {
+          await extractSurveyFromImages(processed, 'context');
+        } catch (err) {
+          setSurveyProgress(null, `⚠️ Context OCR error: ${err.message}`);
+        }
+        return true;
+      }
+      surveyPastedImages.push(...processed);
+      surveyImagesDirty = true;
+      renderSurveyImageThumbs();
+      if (getKey('gemini') || getKey('openrouter')) {
+        try {
+          await extractSurveyFromImages(surveyPastedImages, 'question');
+        } catch (err) {
+          setSurveyProgress(null, `⚠️ Image attached (${surveyPastedImages.length}), par OCR error: ${err.message}`);
+        }
+      } else {
+        setSurveyProgress(null, `📸 ${surveyPastedImages.length} screenshot(s) attached!`);
+      }
+      return true;
+    }
+
+    document.getElementById('surveyUploadImgBtn').addEventListener('click', () => surveyQImageInput.click());
+    surveyQImageInput.addEventListener('change', async (e) => {
+      await addSurveyImageFiles(e.target.files, 'question');
+      surveyQImageInput.value = '';
+    });
+    surveyReadImgBtn.addEventListener('click', async () => {
+      try { await extractSurveyFromImages(surveyPastedImages, 'question'); }
+      catch (e) { setSurveyProgress(null, `❌ Image read failed: ${e.message}`); }
+    });
+    surveyClearImgsBtn.addEventListener('click', () => {
+      surveyPastedImages = [];
+      surveyImagesDirty = false;
+      renderSurveyImageThumbs();
+    });
+
+    document.getElementById('surveyCtxImgBtn').addEventListener('click', () => surveyCtxImageInput.click());
+    surveyCtxImageInput.addEventListener('change', async (e) => {
+      await addSurveyImageFiles(e.target.files, 'context');
+      surveyCtxImageInput.value = '';
+    });
+
+    const surveyQSection = document.getElementById('surveyQuestionSectionBox');
+    surveyQSection.addEventListener('dragover', (e) => { e.preventDefault(); surveyImgDropzone.classList.add('dragover'); });
+    surveyQSection.addEventListener('dragleave', () => surveyImgDropzone.classList.remove('dragover'));
+    surveyQSection.addEventListener('drop', async (e) => {
+      e.preventDefault();
+      surveyImgDropzone.classList.remove('dragover');
+      await addSurveyImageFiles(e.dataTransfer?.files, 'question');
+    });
+
+    document.getElementById('surveyPinContextBtn').addEventListener('click', async () => {
+      if (surveyPastedImages.length > 0 && (!surveyQuestionBox.value.trim() || surveyImagesDirty)) {
+        try {
+          await extractSurveyFromImages(surveyPastedImages, 'context');
+          surveyPastedImages = [];
+          surveyImagesDirty = false;
+          renderSurveyImageThumbs();
+          return;
+        } catch (e) {
+          setSurveyProgress(null, `⚠️ Context OCR failed: ${e.message}`);
+          return;
+        }
+      }
+      const txt = surveyQuestionBox.value.trim();
+      if (!txt) {
+        setSurveyProgress(null, '⚠️ Pehle context text ya screenshot daalo!');
+        return;
+      }
+      appendContextFact(txt);
+      surveyQuestionBox.value = '';
+      surveyPastedImages = [];
+      surveyImagesDirty = false;
+      renderSurveyImageThumbs();
+      setSurveyProgress(null, '🧠 Context Memory me save ho gaya! Ab next question daalo.');
+    });
+
+    document.getElementById('surveyNextQBtn').addEventListener('click', () => {
+      surveyQuestionBox.value = '';
+      surveyPastedImages = [];
+      surveyImagesDirty = false;
+      activeHistoryEntryId = null;
+      renderSurveyImageThumbs();
+      setSurveyProgress(null, `➡️ Ready for next intermediate question (${surveyHistory.length} previous Q&A remembered).`);
+      surveyQuestionBox.focus();
+    });
+
+    document.getElementById('surveyAddHistBtn').addEventListener('click', () => {
+      const q = prompt('Short question summary (e.g. Q2: Deadline conflict email):');
+      if (!q) return;
+      const a = prompt('Your chosen answer:');
+      if (!a) return;
+      surveyHistory.push({ id: 'q_' + Date.now(), question: q.trim(), pick: a.trim(), pickKey: a.trim().slice(0, 24), lps: [] });
+      saveSurveyStorage();
+      renderSurveyHistory();
+    });
+
+    document.getElementById('surveyResetMemBtn').addEventListener('click', () => {
+      if (!confirm('Reset all pinned Context & Answered Q&A History?')) return;
+      surveyContextBox.value = '';
+      surveyHistory = [];
+      activeHistoryEntryId = null;
+      saveSurveyStorage();
+      renderSurveyHistory();
+      setSurveyProgress(null, '🧹 Survey Context & History cleared.');
+    });
+
+    function buildAmazonSurveyPrompt(question, mode, role, ctxText, historyArr) {
+      const histBlock = historyArr.length > 0
+        ? historyArr.map((h, i) => `Q${i + 1}: ${h.question}\n-> PREVIOUSLY CHOSEN ANSWER: ${h.pick}${h.lps?.length ? ` [LPs: ${h.lps.join(', ')}]` : ''}`).join('\n\n')
+        : 'None yet (this is the first question).';
+
+      return `You are an expert Amazon Bar Raiser & Principal Hiring Coach helping answer an official Amazon Online Assessment / Work Simulation / Work Style Survey (${mode}) for role: "${role || 'Amazon Tech Role'}".
+
+PINNED BACKGROUND SCENARIO / EMAILS / DATA CONTEXT:
+${ctxText ? ctxText : 'No separate pinned background provided.'}
+
+PREVIOUS INTERMEDIATE QUESTIONS & DECISIONS (MUST REMAIN 100% CONSISTENT WITH THESE):
+${histBlock}
+
+CURRENT QUESTION / PROMPT TO SOLVE:
+${question}
+
+AMAZON LEADERSHIP PRINCIPLES & ASSESSMENT GUIDELINES:
+1. Strictly apply Amazon's 16 Leadership Principles (especially Customer Obsession, Ownership, Dive Deep, Bias for Action, Deliver Results, Earn Trust, Insist on Highest Standards, Have Backbone; Disagree & Commit).
+2. In Work Simulations (emails/chats/metrics/priorities): NEVER guess or ignore data anomalies (Dive Deep); NEVER pass blame or stay silent when risk impacts customers/deadlines (Ownership + Earn Trust); communicate transparently with impacted stakeholders + propose data-backed options.
+3. In Work Style / Likert surveys ("Most Like Me / Least Like Me" or paired scale): choose decisive LP-aligned answers and NEVER contradict personality/work-style traits established in PREVIOUS INTERMEDIATE QUESTIONS above.
+4. For ranking / Most-Least Effective questions: explicitly state BOTH the exact best/most-effective AND worst/least-effective options with their exact option numbers/letters.
+
+Respond ONLY with valid JSON:
+{
+  "pick": "Exact clear answer/option/ranking (e.g., 'Option B: Analyze root-cause metrics before replying' or 'Most Effective: #2 | Least Effective: #4' or 'Strongly Agree with Right Statement (5/5)')",
+  "pick_key": "Normalized short key for voting comparison (e.g. 'B', 'Most:2|Least:4', 'Right:5', or 2-4 word gist)",
+  "leadership_principles": ["LP 1", "LP 2"],
+  "consistency_check": "1 line confirming how this aligns with the pinned Context and previous Q1/Q2/... answers",
+  "reasoning": "2-4 crisp bullet lines explaining why this pick is optimal and why alternatives fail",
+  "final_text": "Exact clean text ready to copy/autotype if this is a written response/email, or concise 1-line summary of the selected choice",
+  "confidence": 92
+}`;
+    }
+
+    function normalizePickKey(rawKey, pickFallback) {
+      const s = String(rawKey || pickFallback || '').trim().toUpperCase();
+      return s.replace(/^OPTION\s+/i, '').replace(/[^A-Z0-9:|/+-]+/g, ' ').trim().slice(0, 32);
+    }
+
+    function recomputeSurveyScores() {
+      const done = Array.from(surveyResults.values()).filter(e => e.pick);
+      if (done.length === 0) return;
+      const counts = new Map();
+      done.forEach(e => {
+        const k = e.pickKey || normalizePickKey('', e.pick);
+        counts.set(k, (counts.get(k) || 0) + 1);
+      });
+      const maxVotes = Math.max(...counts.values());
+      done.forEach(e => {
+        const k = e.pickKey || normalizePickKey('', e.pick);
+        const votes = counts.get(k) || 1;
+        const confPts = Math.round((Math.max(10, Math.min(100, Number(e.confidence) || 80)) / 100) * 60);
+        const consPts = done.length > 1 ? Math.round((votes / done.length) * 40) : 40;
+        e.votes = votes;
+        e.totalVotesPool = done.length;
+        e.score = confPts + consPts;
+        e.isConsensus = votes === maxVotes && maxVotes > 1;
+      });
+    }
+
+    function renderSurveyCards() {
+      recomputeSurveyScores();
+      const entries = Array.from(surveyResults.values());
+      const ranked = entries
+        .filter(e => e.pick)
+        .sort((a, b) => (b.score || 0) - (a.score || 0));
+      const winner = ranked.length > 0 ? ranked[0] : null;
+
+      if (ranked.length === 0) {
+        surveyRankPills.innerHTML = '<span style="font-size:13px; color:var(--muted);">🏆 Solve karne par multi-AI Consensus Pick, Leadership Principles aur Consistency score yahan dikhega.</span>';
+        surveySendWinnerBtn.disabled = true;
+      } else {
+        surveySendWinnerBtn.disabled = false;
+        const consLabel = winner.isConsensus
+          ? `Consensus (${winner.votes}/${winner.totalVotesPool} AIs): ${winner.pickKey || winner.pick.slice(0, 28)}`
+          : `Top Pick: ${winner.pickKey || winner.pick.slice(0, 28)}`;
+        surveyRankPills.innerHTML = `<span class="rank-pill first">🏆 ${escHtml(consLabel)}</span>` + ranked.map((r, i) => `
+          <span class="rank-pill ${i === 0 ? 'first' : ''}">
+            ${i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : `#${i + 1}`}
+            ${escHtml(r.name)}: <strong>${r.score}/100</strong>
+          </span>
+        `).join('');
+        surveySendWinnerBtn.onclick = () => pushKeyboardState(true, winner.finalText || winner.pick);
+      }
+
+      surveyCardsGrid.innerHTML = '';
+      if (entries.length === 0) return;
+
+      entries.sort((a, b) => (b.score ?? -1) - (a.score ?? -1)).forEach(entry => {
+        const card = document.createElement('div');
+        card.className = `ai-card ${winner && entry.id === winner.id ? 'winner' : ''}`;
+        const sc = entry.score;
+        const cls = sc >= 80 ? 'high' : sc >= 55 ? 'mid' : 'low';
+        const badgeHtml = sc !== null && sc !== undefined
+          ? `<span class="score-badge ${cls}">${winner && entry.id === winner.id ? '🏆 ' : ''}${sc}/100 (${entry.votes || 1}/${entry.totalVotesPool || 1} votes)</span>`
+          : `<span class="score-badge">${escHtml(entry.statusText || '⏳ Thinking...')}</span>`;
+
+        const lpHtml = (entry.lps && entry.lps.length)
+          ? `<div class="lp-pills">${entry.lps.map(lp => `<span class="lp-pill">${escHtml(lp)}</span>`).join('')}</div>`
+          : '';
+
+        const bodyHtml = entry.error
+          ? `<div style="padding:10px; background:rgba(239,68,68,0.12); border-radius:8px; font-size:12px; color:#fca5a5;">${escHtml(entry.error)}</div>`
+          : entry.pick
+            ? `
+              <div class="pick-banner">✅ ${escHtml(entry.pick)}</div>
+              ${lpHtml}
+              ${entry.consistency ? `<div style="font-size:11px; color:#93c5fd;">🔗 <strong>Memory Check:</strong> ${escHtml(entry.consistency)}</div>` : ''}
+              <div class="survey-reason">${escHtml(entry.reasoning || '')}</div>
+              ${entry.finalText && entry.finalText !== entry.pick ? `<pre class="code-view" style="max-height:140px; white-space:pre-wrap;">${escHtml(entry.finalText)}</pre>` : ''}
+            `
+            : `<div class="survey-reason" style="color:var(--muted);">// Analyzing scenario &amp; checking memory...</div>`;
+
+        card.innerHTML = `
+          <div class="ai-card-head">
+            <div class="ai-name">
+              <span>${escHtml(entry.name)}</span>
+              <span style="font-size:10px; color:var(--muted); font-weight:500;">(${escHtml(entry.modelUsed || entry.badge)})</span>
+            </div>
+            ${badgeHtml}
+          </div>
+          ${bodyHtml}
+          <div class="card-actions">
+            <button class="btn-primary btn-sm" data-s-save="${entry.id}" ${entry.pick ? '' : 'disabled'}>📌 Save as My Choice</button>
+            <button class="btn-green btn-sm" data-s-send="${entry.id}" ${entry.pick ? '' : 'disabled'}>⌨️ Send to Keyboard (ON)</button>
+            <button class="btn-sec btn-sm" data-s-copy="${entry.id}" ${entry.pick ? '' : 'disabled'}>📋 Copy</button>
+            <button class="btn-rethink btn-sm" data-s-rethink="${entry.id}" ${entry.pick ? '' : 'disabled'}>🔄 Rethink</button>
+          </div>
+        `;
+        surveyCardsGrid.appendChild(card);
+      });
+
+      surveyCardsGrid.querySelectorAll('button[data-s-save]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const e = surveyResults.get(btn.dataset.sSave);
+          if (e && e.pick) {
+            upsertSurveyHistory(surveyQuestionBox.value.trim() || 'Survey Question', e);
+            btn.textContent = '✅ Saved to Memory!';
+            setTimeout(() => { btn.textContent = '📌 Save as My Choice'; }, 1400);
+          }
+        });
+      });
+      surveyCardsGrid.querySelectorAll('button[data-s-send]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const e = surveyResults.get(btn.dataset.sSend);
+          if (e && e.pick) pushKeyboardState(true, e.finalText || e.pick);
+        });
+      });
+      surveyCardsGrid.querySelectorAll('button[data-s-copy]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const e = surveyResults.get(btn.dataset.sCopy);
+          if (e && e.pick) {
+            await navigator.clipboard.writeText(e.finalText || e.pick).catch(() => {});
+            btn.textContent = '✅ Copied';
+            setTimeout(() => { btn.textContent = '📋 Copy'; }, 1200);
+          }
+        });
+      });
+      surveyCardsGrid.querySelectorAll('button[data-s-rethink]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const e = surveyResults.get(btn.dataset.sRethink);
+          if (e) await rethinkSurveyEntry(e);
+        });
+      });
+    }
+
+    function parseSurveyResponse(rawText) {
+      try {
+        const j = parseJsonSafe(rawText);
+        if (j.pick) {
+          return {
+            pick: String(j.pick).trim(),
+            pickKey: normalizePickKey(j.pick_key, j.pick),
+            lps: Array.isArray(j.leadership_principles) ? j.leadership_principles.map(String) : [],
+            consistency: String(j.consistency_check || '').trim(),
+            reasoning: String(j.reasoning || '').trim(),
+            finalText: String(j.final_text || j.pick).trim(),
+            confidence: Number(j.confidence) || 85
+          };
+        }
+      } catch {}
+      const clean = String(rawText || '').trim();
+      const firstLine = clean.split('\n').find(l => l.trim()) || 'See reasoning';
+      return {
+        pick: firstLine.slice(0, 140),
+        pickKey: normalizePickKey('', firstLine),
+        lps: [],
+        consistency: '',
+        reasoning: clean,
+        finalText: clean,
+        confidence: 75
+      };
+    }
+
+    async function rethinkSurveyEntry(entry) {
+      const q = surveyQuestionBox.value.trim();
+      if (!q) return;
+      entry.statusText = '🔄 Rethinking...';
+      entry.score = null;
+      renderSurveyCards();
+      setSurveyProgress(50, `🔄 ${entry.name} is re-evaluating against Amazon LPs & Memory...`);
+
+      const peerPicks = Array.from(surveyResults.values())
+        .filter(x => x.id !== entry.id && x.pick)
+        .map(x => `- ${x.name}: ${x.pick}`)
+        .join('\n');
+
+      const basePrompt = buildAmazonSurveyPrompt(q, surveyModeSelect.value, surveyRoleInput.value.trim(), surveyContextBox.value.trim(), surveyHistory);
+      const prompt = `${basePrompt}\n\nYOUR PREVIOUS ANSWER:\n${entry.pick}\nReasoning: ${entry.reasoning}\n\nOTHER AIs PICKED:\n${peerPicks || 'None'}\n\nRe-verify carefully against Amazon Leadership Principles and ALL Context/Previous Q&A Memory. Respond in the exact same JSON format.`;
+
+      try {
+        const out = await AI_DEFS[entry.id].run(prompt, surveyPastedImages);
+        entry.modelUsed = out.modelUsed;
+        Object.assign(entry, parseSurveyResponse(out.text));
+        entry.error = '';
+        entry.statusText = '✅ Done';
+        setSurveyProgress(100, `✅ ${entry.name} rethought!`);
+        setTimeout(() => setSurveyProgress(null), 1400);
+      } catch (err) {
+        entry.error = err.message;
+        entry.statusText = '❌ Failed';
+        setSurveyProgress(null);
+      }
+      renderSurveyCards();
+    }
+
+    async function runSurveySolveAll() {
+      if (!surveyQuestionBox.value.trim() && surveyPastedImages.length === 0) {
+        setSurveyProgress(null, '⚠️ Pehle survey question paste karo ya screenshot Ctrl+V karo!');
+        return;
+      }
+      const selectedIds = Array.from(document.querySelectorAll('#surveyModelSelector input:checked')).map(i => i.value);
+      if (selectedIds.length === 0) {
+        setSurveyProgress(null, '⚠️ Kam se kam 1 AI select karo!');
+        return;
+      }
+
+      const btn = document.getElementById('surveySolveBtn');
+      btn.disabled = true;
+      surveyResults.clear();
+      activeHistoryEntryId = 'q_' + Date.now();
+
+      if (surveyPastedImages.length > 0 && (surveyImagesDirty || !surveyQuestionBox.value.trim())) {
+        try {
+          await extractSurveyFromImages(surveyPastedImages, 'question');
+        } catch (e) {
+          setSurveyProgress(25, `⚠️ Image read warning: ${e.message}`);
+        }
+      }
+
+      const question = surveyQuestionBox.value.trim();
+      if (!question) {
+        btn.disabled = false;
+        setSurveyProgress(null, '❌ Question read nahi ho paya. API key check karo.');
+        return;
+      }
+
+      for (const id of selectedIds) {
+        const def = AI_DEFS[id];
+        surveyResults.set(id, {
+          id,
+          name: def.name,
+          badge: def.badge,
+          statusText: '⏳ Thinking...',
+          pick: '',
+          pickKey: '',
+          lps: [],
+          consistency: '',
+          reasoning: '',
+          finalText: '',
+          error: '',
+          score: null
+        });
+      }
+      renderSurveyCards();
+      setSurveyProgress(35, `🚀 Consulting ${selectedIds.length} AIs with Context + ${surveyHistory.length} saved Q&A(s)...`);
+
+      const prompt = buildAmazonSurveyPrompt(
+        question,
+        surveyModeSelect.value,
+        surveyRoleInput.value.trim(),
+        surveyContextBox.value.trim(),
+        surveyHistory
+      );
+
+      let completed = 0;
+      await Promise.allSettled(selectedIds.map(async (id) => {
+        const entry = surveyResults.get(id);
+        try {
+          const out = await AI_DEFS[id].run(prompt, surveyPastedImages);
+          entry.modelUsed = out.modelUsed;
+          Object.assign(entry, parseSurveyResponse(out.text));
+          entry.statusText = '✅ Done';
+        } catch (err) {
+          entry.error = err.message;
+          entry.statusText = '❌ Failed';
+        }
+        completed++;
+        setSurveyProgress(35 + Math.round((completed / selectedIds.length) * 65), `⚡ Survey Progress: ${completed}/${selectedIds.length} AIs evaluated...`);
+        renderSurveyCards();
+      }));
+
+      btn.disabled = false;
+      recomputeSurveyScores();
+      const topWinner = Array.from(surveyResults.values()).filter(e => e.pick).sort((a, b) => (b.score || 0) - (a.score || 0))[0];
+      if (topWinner && surveyAutoMemChk.checked) {
+        upsertSurveyHistory(question, topWinner);
+        setSurveyProgress(100, `✅ Done! Consensus saved to Memory (Total: ${surveyHistory.length} Q&As) — next question ke liye "➡️ Next Q" dabao!`);
+      } else {
+        setSurveyProgress(100, '✅ Done! Apna pasandida answer save karne ke liye "📌 Save as My Choice" dabao.');
+      }
+      setTimeout(() => setSurveyProgress(null), 2200);
+    }
+
+    document.getElementById('surveySolveBtn').addEventListener('click', runSurveySolveAll);
+
+    loadSurveyStorage();
+    renderSurveyHistory();
   </script>
 </body>
 </html>
