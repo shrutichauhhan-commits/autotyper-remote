@@ -1527,10 +1527,10 @@
       });
     }
 
-    async function addImageFiles(files, autoRead = true) {
+    async function addImageFiles(files, autoRead = false) {
       const imgs = Array.from(files || []).filter(f => f && ((f.type && f.type.startsWith('image/')) || f.type === ''));
       if (imgs.length === 0) return false;
-      setArenaProgress(15, `📸 Processing ${imgs.length} screenshot(s)...`);
+      setArenaProgress(15, `📸 Attaching ${imgs.length} screenshot(s)...`);
       let added = 0;
       for (const f of imgs) {
         try {
@@ -1545,24 +1545,13 @@
       }
       renderImageThumbs();
       imagesDirty = true;
-      if (autoRead && (getKey('gemini') || getKey('openrouter'))) {
-        try {
-          setArenaProgress(40, `👁️ Reading pasted screenshot (${pastedImages.length})...`);
-          await extractTestCasesFromQuestion();
-          setArenaProgress(100, `✅ Screenshot read! ${testCases.length} test case(s) ready — ab "🚀 Solve" dabao!`);
-          setTimeout(() => setArenaProgress(null), 1500);
-        } catch (err) {
-          setArenaProgress(null, `⚠️ Image attached (${pastedImages.length}), par OCR error: ${err.message}`);
-        }
-      } else {
-        setArenaProgress(null, `📸 ${pastedImages.length} screenshot(s) attached! ${(!getKey('gemini') && !getKey('openrouter')) ? '⚙️ Setup mein Gemini/OpenRouter key daalo.' : 'Click "🚀 Solve" or "👁️ Read Image".'}`);
-      }
+      setArenaProgress(null, `📸 ${pastedImages.length} screenshot(s) ready! Aur photos paste karo, phir "🚀 Solve with All AIs" dabao (ya "👁️ Read Image" se preview karo).`);
       return true;
     }
 
     document.getElementById('uploadImgBtn').addEventListener('click', () => qImageInput.click());
     qImageInput.addEventListener('change', async (e) => {
-      await addImageFiles(e.target.files, true);
+      await addImageFiles(e.target.files, false);
       qImageInput.value = '';
     });
     clearImgsBtn.addEventListener('click', () => {
@@ -1590,7 +1579,7 @@
       if (imgFiles.length === 0) return;
       if (arenaView.classList.contains('active')) {
         e.preventDefault();
-        await addImageFiles(imgFiles, true);
+        await addImageFiles(imgFiles, false);
       } else if (surveyView.classList.contains('active')) {
         e.preventDefault();
         const target = document.activeElement === surveyContextBox ? 'context' : 'question';
@@ -1604,7 +1593,7 @@
     qSection.addEventListener('drop', async (e) => {
       e.preventDefault();
       imgDropzone.classList.remove('dragover');
-      await addImageFiles(e.dataTransfer?.files, true);
+      await addImageFiles(e.dataTransfer?.files, false);
     });
 
     function escHtml(s) {
@@ -1761,11 +1750,15 @@
         return;
       }
       setArenaProgress(30, hasImgs
-        ? '👁️ Reading screenshot(s), starter format & test cases...'
+        ? `👁️ Reading & merging ${pastedImages.length} screenshot(s), starter format & test cases...`
         : '🧪 Extracting starter format & standardized test cases...');
 
+      const multiImgHint = pastedImages.length > 1
+        ? `IMPORTANT: The user uploaded ${pastedImages.length} sequential/partial screenshots of ONE coding problem (Image 1 to Image ${pastedImages.length}). Carefully merge ALL text, constraints, examples, and starter code across EVERY image into ONE complete unified problem without skipping anything!\n`
+        : '';
+
       const prompt = `Analyze this coding problem${hasImgs ? ' from the provided screenshot(s)' : ''} and extract:
-1. Complete exact problem statement, constraints, and examples under "problem_text".
+${multiImgHint}1. Complete exact problem statement, constraints, and examples under "problem_text".
 2. Exact starter solution format / function or class stub (e.g. from the right-hand code editor panel in LeetCode/HackerRank/GFG) under "starter_template".
 3. Clean standardized stdin/stdout format under "io_contract".
 4. Test cases (all sample examples from the problem + 1 edge test case) under "test_cases".
@@ -2731,15 +2724,7 @@ Respond ONLY with valid JSON:
       surveyPastedImages.push(...processed);
       surveyImagesDirty = true;
       renderSurveyImageThumbs();
-      if (getKey('gemini') || getKey('openrouter')) {
-        try {
-          await extractSurveyFromImages(surveyPastedImages, 'question');
-        } catch (err) {
-          setSurveyProgress(null, `⚠️ Image attached (${surveyPastedImages.length}), par OCR error: ${err.message}`);
-        }
-      } else {
-        setSurveyProgress(null, `📸 ${surveyPastedImages.length} screenshot(s) attached!`);
-      }
+      setSurveyProgress(null, `📸 ${surveyPastedImages.length} screenshot(s) ready! Aur paste karo, phir "🚀 Ask All AIs" dabao (ya "👁️ Read Image").`);
       return true;
     }
 
