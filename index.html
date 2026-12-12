@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Remote Keyboard Autotyper</title>
+  <style>
+    :root {
+      --bg: #0d1117;
+      --card: #161b22;
+      --border: #30363d;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --accent: #2f81f7;
+      --green: #2ea043;
+      --red: #da3633;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 18px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      min-height: 100vh;
+    }
+    .wrap {
+      width: 100%;
+      max-width: 720px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .title {
+      font-size: 18px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      background: rgba(139, 148, 158, 0.15);
+      border: 1px solid var(--border);
+    }
+    .status-pill.on {
+      background: rgba(46, 160, 67, 0.18);
+      border-color: var(--green);
+      color: #3fb950;
+    }
+    .status-pill.off {
+      background: rgba(218, 54, 51, 0.14);
+      border-color: rgba(218, 54, 51, 0.5);
+      color: #f85149;
+    }
+    textarea {
+      width: 100%;
+      min-height: 230px;
+      background: #010409;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      font-family: "SF Mono", Consolas, Monaco, monospace;
+      font-size: 13px;
+      line-height: 1.45;
+      resize: vertical;
+      outline: none;
+    }
+    textarea:focus { border-color: var(--accent); }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+    button {
+      border: none;
+      border-radius: 8px;
+      padding: 10px 16px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      color: #fff;
+      transition: opacity 0.15s ease, transform 0.08s ease;
+    }
+    button:active { transform: scale(0.98); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-on { background: var(--green); flex: 1; min-width: 150px; }
+    .btn-off { background: var(--red); flex: 1; min-width: 130px; }
+    .btn-sec { background: #21262d; border: 1px solid var(--border); color: var(--text); }
+    .options {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .options label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      user-select: none;
+    }
+    .meta-row {
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .setup-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+    }
+    input {
+      width: 100%;
+      background: #010409;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 11px;
+      font-size: 13px;
+      outline: none;
+    }
+    input:focus { border-color: var(--accent); }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <div class="top-bar">
+        <div class="title">⌨️ Remote Keyboard Autotyper</div>
+        <div style="display:flex; gap:8px; align-items:center;">
+          <span class="status-pill off" id="statePill">● OFF</span>
+          <button class="btn-sec" id="toggleSetupBtn" style="padding:6px 10px; font-size:12px;">⚙️ Setup</button>
+        </div>
+      </div>
+
+      <div id="setupBox" class="card" style="background:#010409; padding:12px;">
+        <div style="font-size:13px; font-weight:600;">🔐 GitHub Sync Connection (Saved locally in browser)</div>
+        <div class="setup-grid">
+          <input type="password" id="tokenInput" placeholder="GitHub Token (ghp_...)" />
+          <input type="text" id="gistInput" placeholder="Private Gist ID" />
+        </div>
+        <div class="controls">
+          <button class="btn-sec" id="saveSetupBtn" style="background:var(--accent); border:none;">Save & Connect</button>
+          <span id="setupMsg" style="font-size:12px; color:var(--muted);"></span>
+        </div>
+      </div>
+
+      <textarea id="codeBox" placeholder="Yahan koi bhi code ya text paste karo... Phir 'ON / Send to Keyboard' dabao — aapke PC keyboard par smoothly map ho jayega!"></textarea>
+
+      <div class="options">
+        <label><input type="checkbox" id="stripEnterTab" checked /> Strip Enter &amp; Tab (Coding Mode)</label>
+        <label><input type="checkbox" id="smartIndent" checked /> Smart Indent (Strip leading spaces)</label>
+      </div>
+
+      <div class="controls">
+        <button class="btn-on" id="turnOnBtn">▶️ ON / Send to Keyboard</button>
+        <button class="btn-off" id="turnOffBtn">⏹️ OFF</button>
+        <button class="btn-sec" id="pasteBtn">📋 Paste</button>
+        <button class="btn-sec" id="clearBtn">🗑️ Clear</button>
+      </div>
+
+      <div class="meta-row">
+        <span id="charCount">0 chars ready</span>
+        <span id="syncStatus">Waiting...</span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const TOKEN_KEY = 'remote_autotyper_token';
+    const GIST_KEY = 'remote_autotyper_gist';
+
+    const statePill = document.getElementById('statePill');
+    const setupBox = document.getElementById('setupBox');
+    const toggleSetupBtn = document.getElementById('toggleSetupBtn');
+    const tokenInput = document.getElementById('tokenInput');
+    const gistInput = document.getElementById('gistInput');
+    const saveSetupBtn = document.getElementById('saveSetupBtn');
+    const setupMsg = document.getElementById('setupMsg');
+    const codeBox = document.getElementById('codeBox');
+    const stripEnterTab = document.getElementById('stripEnterTab');
+    const smartIndent = document.getElementById('smartIndent');
+    const turnOnBtn = document.getElementById('turnOnBtn');
+    const turnOffBtn = document.getElementById('turnOffBtn');
+    const pasteBtn = document.getElementById('pasteBtn');
+    const clearBtn = document.getElementById('clearBtn');
+    const charCount = document.getElementById('charCount');
+    const syncStatus = document.getElementById('syncStatus');
+
+    // Parse #token=...&gist=... from URL hash once and wipe hash from address bar
+    (function loadFromHash() {
+      if (window.location.hash && window.location.hash.length > 1) {
+        const params = new URLSearchParams(window.location.hash.slice(1));
+        const t = params.get('token');
+        const g = params.get('gist');
+        if (t) localStorage.setItem(TOKEN_KEY, t.trim());
+        if (g) localStorage.setItem(GIST_KEY, g.trim());
+        history.replaceState(null, '', window.location.pathname + window.location.search);
+      }
+    })();
+
+    function getCreds() {
+      return {
+        token: (localStorage.getItem(TOKEN_KEY) || '').trim(),
+        gistId: (localStorage.getItem(GIST_KEY) || '').trim()
+      };
+    }
+
+    function cleanTextForCount(raw) {
+      let txt = (raw || '').replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+      if (stripEnterTab.checked) {
+        txt = txt.replace(/\t/g, '');
+        const lines = txt.split('\n');
+        txt = (smartIndent.checked ? lines.map(l => l.trimStart()) : lines).join('');
+      } else if (smartIndent.checked) {
+        txt = txt.split('\n').map(l => l.trimStart()).join('\n');
+      }
+      return txt;
+    }
+
+    function updateCounter() {
+      const cleaned = cleanTextForCount(codeBox.value);
+      charCount.textContent = `${cleaned.length} chars ready`;
+    }
+
+    function setPill(enabled) {
+      if (enabled) {
+        statePill.textContent = '● ON (Keyboard Active)';
+        statePill.className = 'status-pill on';
+      } else {
+        statePill.textContent = '● OFF';
+        statePill.className = 'status-pill off';
+      }
+    }
+
+    function refreshSetupUI() {
+      const { token, gistId } = getCreds();
+      tokenInput.value = token;
+      gistInput.value = gistId;
+      if (token && gistId) {
+        setupBox.classList.add('hidden');
+        syncStatus.textContent = '🟢 Connected to GitHub';
+      } else {
+        setupBox.classList.remove('hidden');
+        syncStatus.textContent = '⚠️ Setup required';
+      }
+    }
+
+    toggleSetupBtn.addEventListener('click', () => {
+      setupBox.classList.toggle('hidden');
+    });
+
+    saveSetupBtn.addEventListener('click', async () => {
+      const t = tokenInput.value.trim();
+      const g = gistInput.value.trim();
+      if (!t || !g) {
+        setupMsg.textContent = 'Enter both Token and Gist ID';
+        return;
+      }
+      localStorage.setItem(TOKEN_KEY, t);
+      localStorage.setItem(GIST_KEY, g);
+      setupMsg.textContent = 'Saved!';
+      refreshSetupUI();
+      await pullState(true);
+    });
+
+    async function pushState(enabled) {
+      const { token, gistId } = getCreds();
+      if (!token || !gistId) {
+        setupBox.classList.remove('hidden');
+        syncStatus.textContent = '⚠️ Pehle Setup mein Token & Gist ID save karo';
+        return;
+      }
+
+      const raw = codeBox.value;
+      const preparedText = stripEnterTab.checked ? cleanTextForCount(raw) : raw;
+      if (enabled && !preparedText.trim()) {
+        syncStatus.textContent = '⚠️ Pehle kuch text paste karo!';
+        return;
+      }
+
+      turnOnBtn.disabled = true;
+      turnOffBtn.disabled = true;
+      syncStatus.textContent = '⏳ Syncing...';
+
+      try {
+        const payload = {
+          enabled: !!enabled,
+          text: preparedText,
+          smartIndent: !!smartIndent.checked,
+          stripNewlines: !!stripEnterTab.checked,
+          updatedAt: new Date().toISOString()
+        };
+
+        const res = await fetch(`https://api.github.com/gists/${gistId}`, {
+          method: 'PATCH',
+          headers: {
+            'Authorization': `token ${token}`,
+            'Accept': 'application/vnd.github.v3+json',
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            files: {
+              'autotyper-state.json': { content: JSON.stringify(payload) }
+            }
+          })
+        });
+
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        setPill(enabled);
+        syncStatus.textContent = enabled
+          ? `🟢 Keyboard ON! (${preparedText.length} chars synced at ${new Date().toLocaleTimeString()})`
+          : `🔴 Keyboard OFF (${new Date().toLocaleTimeString()})`;
+      } catch (err) {
+        syncStatus.textContent = `❌ Sync failed: ${err.message}`;
+      } finally {
+        turnOnBtn.disabled = false;
+        turnOffBtn.disabled = false;
+      }
+    }
+
+    let lastSeenUpdated = null;
+    async function pullState(force = false) {
+      const { token, gistId } = getCreds();
+      if (!token || !gistId) return;
+      try {
+        const res = await fetch(`https://api.github.com/gists/${gistId}?_=${Date.now()}`, {
+          headers: {
+            'Authorization': `token ${token}`,
+            'Accept': 'application/vnd.github.v3+json'
+          }
+        });
+        if (!res.ok) return;
+        const data = await res.json();
+        const fileObj = data.files && data.files['autotyper-state.json'];
+        if (!fileObj || !fileObj.content) return;
+        const st = JSON.parse(fileObj.content);
+        if (force || st.updatedAt !== lastSeenUpdated) {
+          lastSeenUpdated = st.updatedAt;
+          setPill(!!st.enabled);
+          if (typeof st.text === 'string' && document.activeElement !== codeBox && (!codeBox.value || force)) {
+            codeBox.value = st.text;
+            updateCounter();
+          }
+        }
+      } catch (e) {}
+    }
+
+    turnOnBtn.addEventListener('click', () => pushState(true));
+    turnOffBtn.addEventListener('click', () => pushState(false));
+    pasteBtn.addEventListener('click', async () => {
+      try {
+        const txt = await navigator.clipboard.readText();
+        codeBox.value = txt;
+        updateCounter();
+      } catch (e) {
+        codeBox.focus();
+        syncStatus.textContent = 'Long-press or Ctrl+V inside the box to paste.';
+      }
+    });
+    clearBtn.addEventListener('click', () => {
+      codeBox.value = '';
+      updateCounter();
+      pushState(false);
+    });
+    codeBox.addEventListener('input', updateCounter);
+    stripEnterTab.addEventListener('change', updateCounter);
+    smartIndent.addEventListener('change', updateCounter);
+
+    refreshSetupUI();
+    updateCounter();
+    pullState(true);
+    setInterval(() => pullState(false), 3000);
+  </script>
+</body>
+</html>
