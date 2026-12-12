@@ -625,11 +625,12 @@
             <span style="font-size:11px; text-transform:none;">Competitive Mode</span>
           </div>
           <div class="model-grid" id="modelSelector">
-            <label class="model-chip"><input type="checkbox" value="deepseek" checked /> DeepSeek Chat <span class="tag-free">TOP</span></label>
-            <label class="model-chip"><input type="checkbox" value="qwenCoder" checked /> Qwen 2.5 Coder <span class="tag-free">TOP</span></label>
+            <label class="model-chip"><input type="checkbox" value="deepseek" checked /> DeepSeek Chat <span class="tag-free">FAST</span></label>
+            <label class="model-chip"><input type="checkbox" value="qwenCoder" checked /> Qwen 2.5 Coder <span class="tag-free">FAST</span></label>
             <label class="model-chip"><input type="checkbox" value="gemini" checked /> Gemini Flash <span class="tag-free">FREE</span></label>
-            <label class="model-chip"><input type="checkbox" value="nemotron550" checked /> Nemotron 550B <span class="tag-free">FREE</span></label>
-            <label class="model-chip"><input type="checkbox" value="nemotronNano" checked /> Nemotron 30B <span class="tag-free">FREE</span></label>
+            <label class="model-chip"><input type="checkbox" value="nemotronFast" checked /> Nemotron Fast <span class="tag-free">FREE</span></label>
+            <label class="model-chip"><input type="checkbox" value="nemotron550" /> Nemotron 550B <span class="tag-free">SLOW</span></label>
+            <label class="model-chip"><input type="checkbox" value="nemotronNano" /> Nemotron 30B <span class="tag-free">FREE</span></label>
             <label class="model-chip"><input type="checkbox" value="muse" /> Muse Ember <span class="tag-free">FREE</span></label>
             <label class="model-chip"><input type="checkbox" value="flint" /> Flint v1.1 <span class="tag-free">FREE</span></label>
             <label class="model-chip"><input type="checkbox" value="claude" /> Claude <span class="tag-key">KEY</span></label>
@@ -999,17 +1000,23 @@
           throw new Error(lastErr);
         }
       },
+      nemotronFast: {
+        id: 'nemotronFast',
+        name: 'Nemotron Fast',
+        badge: 'OpenRouter Free',
+        run: (prompt) => callOpenRouter(prompt, 'nvidia/nemotron-3.5-lightning:free', { reasoning: { effort: 'low' } })
+      },
       nemotron550: {
         id: 'nemotron550',
         name: 'Nemotron 550B',
         badge: 'OpenRouter Free',
-        run: (prompt) => callOpenRouter(prompt, 'nvidia/nemotron-3-ultra-550b-a55b:free')
+        run: (prompt) => callOpenRouter(prompt, 'nvidia/nemotron-3-ultra-550b-a55b:free', { reasoning: { effort: 'low' } })
       },
       nemotronNano: {
         id: 'nemotronNano',
         name: 'Nemotron 30B Reason',
         badge: 'OpenRouter Free',
-        run: (prompt) => callOpenRouter(prompt, 'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free')
+        run: (prompt) => callOpenRouter(prompt, 'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free', { reasoning: { effort: 'low' } })
       },
       muse: {
         id: 'muse',
@@ -1021,7 +1028,7 @@
         id: 'flint',
         name: 'Flint v1.1',
         badge: 'OpenRouter Free',
-        run: (prompt) => callOpenRouter(prompt, 'recursive/flint-v1.1:free')
+        run: (prompt) => callOpenRouter(prompt, 'recursive/flint-v1.1:free', { reasoning: { effort: 'low' } })
       },
       claude: {
         id: 'claude',
@@ -1081,28 +1088,40 @@
       }
     };
 
-    async function callOpenRouter(prompt, modelId) {
+    async function callOpenRouter(prompt, modelId, extra = {}) {
       const orKey = getKey('openrouter');
       if (!orKey) throw new Error('OpenRouter API Key missing (⚙️ Setup)');
-      const r = await fetch('https://openrouter.ai/api/v1/chat/completions', {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${orKey}`,
-          'Content-Type': 'application/json',
-          'HTTP-Referer': window.location.origin,
-          'X-Title': 'Multi-AI Coding Arena'
-        },
-        body: JSON.stringify({
-          model: modelId,
-          messages: [{ role: 'user', content: prompt }],
-          temperature: 0.1
-        })
-      });
-      const d = await r.json().catch(() => ({}));
-      if (r.ok && d.choices?.[0]?.message?.content) {
-        return { text: d.choices[0].message.content, modelUsed: d.model || modelId };
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 22000);
+      try {
+        const r = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+          method: 'POST',
+          signal: controller.signal,
+          headers: {
+            'Authorization': `Bearer ${orKey}`,
+            'Content-Type': 'application/json',
+            'HTTP-Referer': window.location.origin,
+            'X-Title': 'Multi-AI Coding Arena'
+          },
+          body: JSON.stringify({
+            model: modelId,
+            messages: [{ role: 'user', content: prompt }],
+            temperature: 0.1,
+            max_tokens: 2200,
+            ...extra
+          })
+        });
+        const d = await r.json().catch(() => ({}));
+        if (r.ok && d.choices?.[0]?.message?.content) {
+          return { text: d.choices[0].message.content, modelUsed: d.model || modelId };
+        }
+        throw new Error(d.error?.message || `HTTP ${r.status}`);
+      } catch (err) {
+        if (err.name === 'AbortError') throw new Error('Timed out (22s) — slow free queue');
+        throw err;
+      } finally {
+        clearTimeout(timer);
       }
-      throw new Error(d.error?.message || `HTTP ${r.status}`);
     }
 
     // =========================================================================
@@ -1518,10 +1537,10 @@ RULES:
         .trim();
     }
 
-    let compilerQueue = Promise.resolve();
-    function enqueueCompiler(taskFn) {
-      const next = compilerQueue.then(() => taskFn(), () => taskFn());
-      compilerQueue = next.catch(() => {});
+    let wandboxQueue = Promise.resolve();
+    function enqueueWandbox(taskFn) {
+      const next = wandboxQueue.then(() => taskFn(), () => taskFn());
+      wandboxQueue = next.catch(() => {});
       return next;
     }
 
@@ -1529,90 +1548,108 @@ RULES:
       const cid = GODBOLT_COMPILER[lang];
       if (!cid) return null;
       const userArgs = lang === 'c' ? '-O2 -std=c11 -lm' : (lang === 'cpp' ? '-O2 -std=c++17' : '');
-      const res = await fetch(`https://godbolt.org/api/compiler/${cid}/compile`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-        body: JSON.stringify({
-          source: code,
-          options: {
-            userArguments: userArgs,
-            executeParameters: { args: [], stdin: stdin || '' },
-            compilerOptions: { executorRequest: true },
-            filters: { execute: true }
-          }
-        })
-      });
-      if (!res.ok) throw new Error(`Godbolt HTTP ${res.status}`);
-      const d = await res.json();
-      const buildErr = (d.buildResult?.stderr || []).map(x => x.text).join('\n').trim();
-      if (d.buildResult && d.buildResult.code !== 0) {
-        return { ok: false, stdout: '', error: (buildErr || 'Compile Error').slice(0, 220) };
+      const controller = new AbortController();
+      const t = setTimeout(() => controller.abort(), 9000);
+      try {
+        const res = await fetch(`https://godbolt.org/api/compiler/${cid}/compile`, {
+          method: 'POST',
+          signal: controller.signal,
+          headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+          body: JSON.stringify({
+            source: code,
+            options: {
+              userArguments: userArgs,
+              executeParameters: { args: [], stdin: stdin || '' },
+              compilerOptions: { executorRequest: true },
+              filters: { execute: true }
+            }
+          })
+        });
+        if (!res.ok) throw new Error(`Godbolt HTTP ${res.status}`);
+        const d = await res.json();
+        const buildErr = (d.buildResult?.stderr || []).map(x => x.text).join('\n').trim();
+        if (d.buildResult && d.buildResult.code !== 0) {
+          return { ok: false, stdout: '', error: (buildErr || 'Compile Error').slice(0, 220) };
+        }
+        const out = (d.stdout || []).map(x => x.text).join('\n');
+        const err = (d.stderr || []).map(x => x.text).join('\n').trim();
+        if (d.code !== 0) {
+          return { ok: false, stdout: out, error: (err || `Runtime Exit ${d.code}`).slice(0, 220) };
+        }
+        return { ok: true, stdout: out, error: '' };
+      } finally {
+        clearTimeout(t);
       }
-      const out = (d.stdout || []).map(x => x.text).join('\n');
-      const err = (d.stderr || []).map(x => x.text).join('\n').trim();
-      if (d.code !== 0) {
-        return { ok: false, stdout: out, error: (err || `Runtime Exit ${d.code}`).slice(0, 220) };
-      }
-      return { ok: true, stdout: out, error: '' };
     }
 
     async function executeOnWandboxWithRetry(lang, code, stdin) {
-      const compiler = WANDBOX_COMPILER[lang] || WANDBOX_COMPILER.c;
-      const prepared = prepareCodeForCompiler(lang, code);
-      for (let attempt = 0; attempt < 3; attempt++) {
-        if (attempt > 0) await new Promise(r => setTimeout(r, 700 * attempt));
-        const res = await fetch('https://wandbox.org/api/compile.json', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ compiler, code: prepared, stdin: stdin || '' })
-        });
-        if (res.status === 429) continue;
-        if (!res.ok) throw new Error(`Compiler HTTP ${res.status}`);
-        const d = await res.json();
-        if (d.compiler_error && d.compiler_error.trim()) {
-          return { ok: false, stdout: '', error: d.compiler_error.trim().slice(0, 220) };
+      return enqueueWandbox(async () => {
+        const compiler = WANDBOX_COMPILER[lang] || WANDBOX_COMPILER.c;
+        const prepared = prepareCodeForCompiler(lang, code);
+        for (let attempt = 0; attempt < 3; attempt++) {
+          await new Promise(r => setTimeout(r, attempt === 0 ? 220 : 750 * attempt));
+          const res = await fetch('https://wandbox.org/api/compile.json', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ compiler, code: prepared, stdin: stdin || '' })
+          });
+          if (res.status === 429) continue;
+          if (!res.ok) throw new Error(`Compiler HTTP ${res.status}`);
+          const d = await res.json();
+          if (d.compiler_error && d.compiler_error.trim()) {
+            return { ok: false, stdout: '', error: d.compiler_error.trim().slice(0, 220) };
+          }
+          if (d.status !== '0') {
+            const errTxt = (d.program_error || d.compiler_message || `Exit ${d.status}`).trim();
+            return { ok: false, stdout: d.program_output || '', error: errTxt.slice(0, 220) };
+          }
+          return { ok: true, stdout: d.program_output || '', error: '' };
         }
-        if (d.status !== '0') {
-          const errTxt = (d.program_error || d.compiler_message || `Exit ${d.status}`).trim();
-          return { ok: false, stdout: d.program_output || '', error: errTxt.slice(0, 220) };
-        }
-        return { ok: true, stdout: d.program_output || '', error: '' };
-      }
-      throw new Error('Compiler rate limited (429)');
+        throw new Error('Compiler rate limited (429)');
+      });
     }
 
-    function executeCodeReal(lang, code, stdin) {
-      return enqueueCompiler(async () => {
-        if (GODBOLT_COMPILER[lang]) {
-          try {
-            const g = await executeOnGodbolt(lang, code, stdin);
-            if (g) return g;
-          } catch (e) {}
-        }
-        await new Promise(r => setTimeout(r, 220));
-        return await executeOnWandboxWithRetry(lang, code, stdin);
-      });
+    async function executeCodeReal(lang, code, stdin) {
+      if (GODBOLT_COMPILER[lang]) {
+        try {
+          const g = await executeOnGodbolt(lang, code, stdin);
+          if (g) return g;
+        } catch (e) {}
+      }
+      return await executeOnWandboxWithRetry(lang, code, stdin);
     }
 
     async function scoreCodeWithJudge(question, lang, code, passedCount, totalCount) {
       const testPts = totalCount > 0 ? Math.round((passedCount / totalCount) * 60) : 0;
       const judgePrompt = `Rate this ${lang} solution strictly for competitive coding quality.
-Question: ${question.slice(0, 1200)}
+Question: ${question.slice(0, 1000)}
 Passed Tests: ${passedCount}/${totalCount}
 Code:
 \`\`\`${lang}
-${code.slice(0, 3500)}
+${code.slice(0, 2800)}
 \`\`\`
 Respond ONLY with valid JSON:
 {
   "time_complexity": "e.g. O(n)",
-  "space_complexity": "e.g. O(n)",
+  "space_complexity": "e.g. O(1)",
   "complexity_score": 0 to 25 integer,
   "quality_score": 0 to 15 integer,
   "verdict": "Short 1-line summary"
 }`;
       try {
-        const res = await runWithAnyFastAI(judgePrompt);
+        // Use only ultra-fast judge (Gemini or DeepSeek) with 6s timeout so scoring is instant
+        let res = null;
+        if (getKey('gemini')) {
+          res = await Promise.race([
+            AI_DEFS.gemini.run(judgePrompt),
+            new Promise((_, rej) => setTimeout(() => rej(new Error('judge timeout')), 6000))
+          ]);
+        } else {
+          res = await Promise.race([
+            AI_DEFS.deepseek.run(judgePrompt),
+            new Promise((_, rej) => setTimeout(() => rej(new Error('judge timeout')), 6000))
+          ]);
+        }
         const j = parseJsonSafe(res.text);
         const comp = Math.max(0, Math.min(25, Number(j.complexity_score) || 15));
         const qual = Math.max(0, Math.min(15, Number(j.quality_score) || 10));
@@ -1626,16 +1663,16 @@ Respond ONLY with valid JSON:
           verdict: j.verdict || ''
         };
       } catch {
-        const comp = passedCount > 0 ? 18 : 10;
-        const qual = code.length > 30 ? 10 : 5;
+        const comp = passedCount === totalCount && totalCount > 0 ? 22 : (passedCount > 0 ? 16 : 8);
+        const qual = code.length > 40 ? 12 : 6;
         return {
           total: testPts + comp + qual,
           testPts,
           compPts: comp,
           qualPts: qual,
-          timeComp: '—',
+          timeComp: 'Fast Check',
           spaceComp: '—',
-          verdict: 'Evaluated by test suite'
+          verdict: passedCount === totalCount && totalCount > 0 ? 'All test cases passed cleanly' : 'Scored by test suite'
         };
       }
     }
@@ -1645,7 +1682,6 @@ Respond ONLY with valid JSON:
       const lang = entry.lang || langSelect.value;
       const question = questionBox.value.trim();
 
-      // Clear stale score atomically before running new tests
       entry.score = null;
       entry.testResults = [];
       entry.statusText = '🧪 Testing...';
@@ -1657,23 +1693,23 @@ Respond ONLY with valid JSON:
         return;
       }
 
-      const results = [];
-      for (const tc of testCases) {
+      // Run all test cases for this AI in parallel (Godbolt supports concurrent execution without 429!)
+      const results = await Promise.all(testCases.map(async (tc) => {
         try {
           const exec = await executeCodeReal(lang, entry.code, tc.stdin);
           const got = normalizeOut(exec.stdout);
           const exp = normalizeOut(tc.expected);
           const pass = exec.ok && got === exp;
-          results.push({
+          return {
             stdin: tc.stdin,
             pass,
             got: exec.ok ? got : (exec.error || 'Runtime Error'),
             expected: exp
-          });
+          };
         } catch (err) {
-          results.push({ stdin: tc.stdin, pass: false, got: err.message, expected: tc.expected });
+          return { stdin: tc.stdin, pass: false, got: err.message, expected: tc.expected };
         }
-      }
+      }));
       const passed = results.filter(r => r.pass).length;
       const computedScore = await scoreCodeWithJudge(question, lang, entry.code, passed, results.length);
       entry.testResults = results;
