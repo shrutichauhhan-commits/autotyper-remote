@@ -1097,11 +1097,31 @@
       }
     };
 
-    async function callOpenRouter(prompt, modelId, extra = {}) {
+    function extractOpenRouterText(d) {
+      const choice = d?.choices?.[0];
+      const msg = choice?.message;
+      if (!msg) return '';
+      if (typeof msg.content === 'string' && msg.content.trim()) return msg.content;
+      if (Array.isArray(msg.content)) {
+        const joined = msg.content.map(p => (typeof p === 'string' ? p : (p?.text || ''))).join('\n').trim();
+        if (joined) return joined;
+      }
+      const reasoning = typeof msg.reasoning === 'string'
+        ? msg.reasoning
+        : (typeof msg.reasoning_content === 'string' ? msg.reasoning_content : '');
+      if (reasoning) {
+        const fenced = reasoning.match(/```(?:\w+)?\s*\n[\s\S]*?```/g);
+        if (fenced && fenced.length) return fenced[fenced.length - 1];
+      }
+      return '';
+    }
+
+    async function callOpenRouter(prompt, modelId, extra = {}, _attempt = 0) {
       const orKey = getKey('openrouter');
       if (!orKey) throw new Error('OpenRouter API Key missing (⚙️ Setup)');
       const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 22000);
+      const timer = setTimeout(() => controller.abort(), 35000);
+      const maxTok = extra.max_tokens || (extra.reasoning ? 4500 : 3000);
       try {
         const r = await fetch('https://openrouter.ai/api/v1/chat/completions', {
           method: 'POST',
@@ -1116,17 +1136,45 @@
             model: modelId,
             messages: [{ role: 'user', content: prompt }],
             temperature: 0.1,
-            max_tokens: 2200,
-            ...extra
+            ...extra,
+            max_tokens: maxTok
           })
         });
-        const d = await r.json().catch(() => ({}));
-        if (r.ok && d.choices?.[0]?.message?.content) {
-          return { text: d.choices[0].message.content, modelUsed: d.model || modelId };
+        const rawText = await r.text();
+        let d = {};
+        let parseErr = '';
+        try {
+          d = rawText.trim() ? JSON.parse(rawText.trim()) : {};
+        } catch (je) {
+          parseErr = je.message;
         }
-        throw new Error(d.error?.message || `HTTP ${r.status}`);
+        const text = extractOpenRouterText(d);
+        if (r.ok && text) {
+          return { text, modelUsed: d.model || modelId };
+        }
+        const choiceErr = d.choices?.[0]?.error?.message || d.choices?.[0]?.error?.metadata?.raw;
+        const apiErr = d.error?.metadata?.raw || d.error?.message || choiceErr || d.detail || '';
+        const fin = d.choices?.[0]?.finish_reason;
+
+        // Auto-retry once on transient empty/truncated 200, length exhaustion, 429, or 5xx
+        if (_attempt === 0 && (r.status === 429 || r.status >= 500 || (r.ok && !apiErr))) {
+          clearTimeout(timer);
+          await new Promise(res => setTimeout(res, 650));
+          const retryExtra = fin === 'length' ? { ...extra, max_tokens: Math.min(8000, maxTok + 2500) } : extra;
+          return await callOpenRouter(prompt, modelId, retryExtra, 1);
+        }
+
+        if (apiErr) throw new Error(apiErr);
+        if (parseErr) throw new Error(`Invalid JSON (HTTP ${r.status}): ${rawText.trim().slice(0, 120) || 'empty body'}`);
+        if (r.ok) {
+          const reasonHint = (d.choices?.[0]?.message?.reasoning || d.choices?.[0]?.message?.reasoning_content)
+            ? 'reasoning consumed tokens'
+            : 'empty content';
+          throw new Error(`No output (${fin || reasonHint})`);
+        }
+        throw new Error(`HTTP ${r.status}`);
       } catch (err) {
-        if (err.name === 'AbortError') throw new Error('Timed out (22s) — slow free queue');
+        if (err.name === 'AbortError') throw new Error('Timed out (35s) — slow free queue');
         throw err;
       } finally {
         clearTimeout(timer);
@@ -1441,6 +1489,22 @@
       return raw.trim();
     }
 
+    function cleanTemplateSolution(lang, code) {
+      if (!code || !starterTemplate) return code;
+      let out = code;
+      if (lang === 'c' || lang === 'cpp') {
+        out = out.replace(/^\s*#include\s*[<"][^>"]+[>"]\s*$/gm, '');
+        out = out.replace(/^\s*using\s+namespace\s+std\s*;\s*$/gm, '');
+        if (!/\bstruct\s+ListNode\s*\{/.test(starterTemplate)) {
+          out = out.replace(/(?:typedef\s+)?struct\s+ListNode\s*\{[\s\S]*?\}\s*(?:ListNode\s*)?;/g, '');
+        }
+        if (!/\bstruct\s+TreeNode\s*\{/.test(starterTemplate)) {
+          out = out.replace(/(?:typedef\s+)?struct\s+TreeNode\s*\{[\s\S]*?\}\s*(?:TreeNode\s*)?;/g, '');
+        }
+      }
+      return out.replace(/^\s*\n+/, '').trim();
+    }
+
     async function runWithAnyFastAI(prompt) {
       const order = ['gemini', 'deepseek', 'qwenCoder', 'nemotron550', 'nemotronNano', 'muse', 'flint', 'groq'];
       let lastErr = '';
@@ -1473,13 +1537,16 @@
             'HTTP-Referer': window.location.origin,
             'X-Title': 'Multi-AI Coding Arena'
           },
-          body: JSON.stringify({ model: 'nvidia/nemotron-3.5-super-vl:free', messages: [{ role: 'user', content }], temperature: 0.1 })
+          body: JSON.stringify({ model: 'nvidia/nemotron-3.5-super-vl:free', messages: [{ role: 'user', content }], temperature: 0.1, max_tokens: 3000 })
         });
-        const d = await r.json().catch(() => ({}));
-        if (r.ok && d.choices?.[0]?.message?.content) {
-          return { text: d.choices[0].message.content, modelUsed: d.model || 'nemotron-3.5-super-vl:free' };
+        const rawText = await r.text();
+        let d = {};
+        try { d = rawText.trim() ? JSON.parse(rawText.trim()) : {}; } catch {}
+        const txt = extractOpenRouterText(d);
+        if (r.ok && txt) {
+          return { text: txt, modelUsed: d.model || 'nemotron-3.5-super-vl:free' };
         }
-        errors.push('OpenRouter Vision: ' + (d.error?.message || `HTTP ${r.status}`));
+        errors.push('OpenRouter Vision: ' + (d.error?.metadata?.raw || d.error?.message || `No output (${r.status})`));
       }
       throw new Error(errors.length ? errors.join(' | ') : 'Image read karne ke liye Gemini ya OpenRouter Key chahiye (⚙️ Setup).');
     }
@@ -1710,12 +1777,13 @@ Respond ONLY with valid JSON:
         });
         if (!res.ok) throw new Error(`Godbolt HTTP ${res.status}`);
         const d = await res.json();
-        const buildErr = (d.buildResult?.stderr || []).map(x => x.text).join('\n').trim();
+        const stripAnsi = (s) => String(s || '').replace(/\x1b\[[0-9;?]*[A-Za-z]/g, '').replace(/\[(?:\d+(?:;\d+)*)?[mK]/g, '');
+        const buildErr = stripAnsi((d.buildResult?.stderr || []).map(x => x.text).join('\n')).trim();
         if (d.buildResult && d.buildResult.code !== 0) {
           return { ok: false, stdout: '', error: (buildErr || 'Compile Error').slice(0, 220) };
         }
         const out = (d.stdout || []).map(x => x.text).join('\n');
-        const err = (d.stderr || []).map(x => x.text).join('\n').trim();
+        const err = stripAnsi((d.stderr || []).map(x => x.text).join('\n')).trim();
         if (d.code !== 0) {
           return { ok: false, stdout: out, error: (err || `Runtime Exit ${d.code}`).slice(0, 220) };
         }
@@ -1830,7 +1898,16 @@ Respond ONLY with valid JSON:
       let body = userCode;
       let extraIncludes = '';
       if (lang === 'c' || lang === 'cpp') {
-        const incLines = [];
+        const stdHeaders = lang === 'c'
+          ? ['<stdio.h>', '<stdlib.h>', '<string.h>', '<stdbool.h>', '<limits.h>', '<math.h>', '<stdint.h>', '<ctype.h>']
+          : ['<bits/stdc++.h>'];
+        const missingStd = stdHeaders
+          .filter(h => !testDriver.includes(h))
+          .map(h => `#include ${h}`);
+        if (lang === 'cpp' && !/using\s+namespace\s+std\s*;/.test(testDriver)) {
+          missingStd.push('using namespace std;');
+        }
+        const incLines = [...missingStd];
         body = body.replace(/^\s*(#include\s*[<"][^>"]+[>"])\s*$/gm, (_, inc) => {
           if (!testDriver.includes(inc) && !incLines.includes(inc)) incLines.push(inc);
           return '';
@@ -1914,7 +1991,7 @@ Respond ONLY with valid JSON:
       setArenaProgress(50, `🔄 ${entry.name} is rethinking & checking its mistake...`);
 
       const templateTaskNote = starterTemplate
-        ? `2. Fix the bug while strictly keeping ONLY this starter solution format (DO NOT add main(), scanf/cin, or printf/cout; preserve exact function/class signature):\n\`\`\`${lang}\n${starterTemplate}\n\`\`\``
+        ? `2. Fix the bug while strictly keeping ONLY this starter solution format (DO NOT include #include lines, using namespace std;, main(), scanf/cin, or printf/cout; preserve exact function/class signature):\n\`\`\`${lang}\n${starterTemplate}\n\`\`\``
         : `2. Fix the bug and write a COMPLETE, standalone, compilable ${langLabel} program (with main() reading from stdin and printing ONLY the answer to stdout).`;
 
       const rethinkPrompt = `You are a Codeforces Grandmaster competitive programmer. Your previous ${langLabel} solution failed test cases or needs fixing.
@@ -1946,10 +2023,10 @@ Respond ONLY with valid JSON:
         try {
           const parsed = parseJsonSafe(out.text);
           entry.mistake = parsed.mistake || 'Fixed logic / I/O formatting bug.';
-          entry.code = extractCodeBlock(parsed.code || out.text);
+          entry.code = cleanTemplateSolution(lang, extractCodeBlock(parsed.code || out.text));
         } catch {
           entry.mistake = 'Regenerated & corrected code after checking failed test cases.';
-          entry.code = extractCodeBlock(out.text);
+          entry.code = cleanTemplateSolution(lang, extractCodeBlock(out.text));
         }
         entry.error = '';
         await testAndScoreEntry(entry);
@@ -2114,7 +2191,7 @@ ${starterTemplate}
 STRICT TEMPLATE-FILL RULES:
 1. ${tmplRules}
 2. Fill ONLY this starter solution format! Keep the EXACT function/class name, return type, and parameter types/names. You may add small helper functions above it ONLY if needed.
-3. DO NOT write main(), DO NOT read from stdin (no scanf/cin/input), and DO NOT print to stdout (no printf/cout/print). Just implement and return the result.
+3. NEVER write #include lines, using namespace std;, main(), scanf/cin/input, or printf/cout/print. Standard headers are already provided by LeetCode/judge.
 4. DO NOT redefine platform structs (such as struct ListNode or struct TreeNode) unless explicitly part of the starter template.
 5. Handle all edge cases (n=0, n=1, negative numbers, INT_MIN/INT_MAX overflow using long long/unsigned int).
 6. Output ONLY ONE code block (\`\`\`${lang} ... \`\`\`).`;
@@ -2211,7 +2288,7 @@ STRICT COMPETITIVE PROGRAMMING RULES:
         try {
           const out = await AI_DEFS[id].run(solvePrompt, pastedImages);
           entry.modelUsed = out.modelUsed;
-          entry.code = extractCodeBlock(out.text);
+          entry.code = cleanTemplateSolution(lang, extractCodeBlock(out.text));
           await testAndScoreEntry(entry);
         } catch (err) {
           entry.error = err.message;
