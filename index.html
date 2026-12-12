@@ -3,58 +3,85 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Remote Keyboard Autotyper</title>
+  <title>Multi-AI Coding Arena &amp; Remote Keyboard</title>
   <style>
     :root {
-      --bg: #0d1117;
-      --card: #161b22;
-      --border: #30363d;
+      --bg: #0b0f17;
+      --panel: #111827;
+      --card: #161f2e;
+      --code-bg: #090d14;
+      --border: #263248;
       --text: #e6edf3;
-      --muted: #8b949e;
-      --accent: #2f81f7;
-      --green: #2ea043;
-      --red: #da3633;
+      --muted: #8b9bb4;
+      --accent: #3b82f6;
+      --green: #22c55e;
+      --red: #ef4444;
+      --gold: #f59e0b;
     }
     * { box-sizing: border-box; }
-    body {
+    html, body {
       margin: 0;
-      padding: 18px;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      padding: 0;
+      height: 100%;
+      width: 100%;
       background: var(--bg);
       color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    body {
       display: flex;
-      justify-content: center;
+      flex-direction: column;
       min-height: 100vh;
     }
-    .wrap {
-      width: 100%;
-      max-width: 720px;
+
+    /* Top Full-Width Header */
+    .topbar {
       display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
-    .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-    .top-bar {
-      display: flex;
-      justify-content: space-between;
       align-items: center;
+      justify-content: space-between;
       flex-wrap: wrap;
       gap: 10px;
+      padding: 10px 18px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 50;
     }
-    .title {
-      font-size: 18px;
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
       font-weight: 700;
+      font-size: 16px;
+    }
+    .tabs {
+      display: flex;
+      gap: 6px;
+      background: var(--code-bg);
+      padding: 4px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+    .tab-btn {
+      background: transparent;
+      color: var(--muted);
+      border: none;
+      border-radius: 7px;
+      padding: 7px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: var(--accent);
+      color: #fff;
+    }
+    .top-right {
       display: flex;
       align-items: center;
       gap: 8px;
+      flex-wrap: wrap;
     }
     .status-pill {
       display: inline-flex;
@@ -64,45 +91,16 @@
       border-radius: 999px;
       font-size: 12px;
       font-weight: 600;
-      background: rgba(139, 148, 158, 0.15);
       border: 1px solid var(--border);
     }
-    .status-pill.on {
-      background: rgba(46, 160, 67, 0.18);
-      border-color: var(--green);
-      color: #3fb950;
-    }
-    .status-pill.off {
-      background: rgba(218, 54, 51, 0.14);
-      border-color: rgba(218, 54, 51, 0.5);
-      color: #f85149;
-    }
-    textarea {
-      width: 100%;
-      min-height: 230px;
-      background: #010409;
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 12px;
-      font-family: "SF Mono", Consolas, Monaco, monospace;
-      font-size: 13px;
-      line-height: 1.45;
-      resize: vertical;
-      outline: none;
-    }
-    textarea:focus { border-color: var(--accent); }
-    .controls {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      align-items: center;
-    }
+    .status-pill.on { background: rgba(34, 197, 94, 0.16); border-color: var(--green); color: #4ade80; }
+    .status-pill.off { background: rgba(239, 68, 68, 0.14); border-color: rgba(239, 68, 68, 0.45); color: #f87171; }
+
     button {
       border: none;
       border-radius: 8px;
-      padding: 10px 16px;
-      font-size: 14px;
+      padding: 8px 14px;
+      font-size: 13px;
       font-weight: 600;
       cursor: pointer;
       color: #fff;
@@ -110,222 +108,607 @@
     }
     button:active { transform: scale(0.98); }
     button:disabled { opacity: 0.5; cursor: not-allowed; }
-    .btn-on { background: var(--green); flex: 1; min-width: 150px; }
-    .btn-off { background: var(--red); flex: 1; min-width: 130px; }
-    .btn-sec { background: #21262d; border: 1px solid var(--border); color: var(--text); }
-    .options {
+    .btn-primary { background: var(--accent); }
+    .btn-green { background: #16a34a; }
+    .btn-red { background: #dc2626; }
+    .btn-sec { background: #1e293b; border: 1px solid var(--border); color: var(--text); }
+    .btn-gold { background: linear-gradient(135deg, #d97706, #f59e0b); color: #111; }
+    .btn-sm { padding: 5px 10px; font-size: 12px; }
+
+    /* Full-Screen Arena Layout */
+    .view { display: none; flex: 1; min-height: 0; }
+    .view.active { display: flex; }
+
+    .arena-layout {
+      display: grid;
+      grid-template-columns: 38% 62%;
+      width: 100%;
+      min-height: calc(100vh - 58px);
+    }
+    .left-pane {
+      background: var(--panel);
+      border-right: 1px solid var(--border);
+      padding: 14px;
       display: flex;
-      flex-wrap: wrap;
-      gap: 16px;
-      font-size: 13px;
+      flex-direction: column;
+      gap: 12px;
+      overflow-y: auto;
+    }
+    .right-pane {
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      overflow-y: auto;
+      background: var(--bg);
+    }
+
+    .section-box {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .section-title {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
       color: var(--muted);
-    }
-    .options label {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      cursor: pointer;
-      user-select: none;
-    }
-    .meta-row {
       display: flex;
       justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 8px;
-      font-size: 12px;
-      color: var(--muted);
-    }
-    .setup-grid {
-      display: grid;
-      grid-template-columns: 1fr;
+      align-items: center;
       gap: 8px;
     }
-    input {
+    textarea, input, select {
       width: 100%;
-      background: #010409;
+      background: var(--code-bg);
       color: var(--text);
       border: 1px solid var(--border);
       border-radius: 8px;
       padding: 9px 11px;
+      font-family: inherit;
       font-size: 13px;
       outline: none;
     }
-    input:focus { border-color: var(--accent); }
-    .hidden { display: none; }
+    textarea:focus, input:focus, select:focus { border-color: var(--accent); }
+    .mono { font-family: "SF Mono", Consolas, Monaco, monospace; }
+
+    .model-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 6px;
+    }
+    .model-chip {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 6px 8px;
+      font-size: 12px;
+      cursor: pointer;
+      user-select: none;
+    }
+    .model-chip input { width: auto; margin: 0; }
+    .tag-free {
+      margin-left: auto;
+      font-size: 10px;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: rgba(34, 197, 94, 0.16);
+      color: #4ade80;
+    }
+    .tag-key {
+      margin-left: auto;
+      font-size: 10px;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: rgba(245, 158, 11, 0.16);
+      color: #fbbf24;
+    }
+
+    /* Test Cases Editor */
+    .tc-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 250px;
+      overflow-y: auto;
+    }
+    .tc-item {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .tc-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+    .tc-item textarea {
+      min-height: 48px;
+      font-size: 11px;
+      padding: 6px;
+      font-family: "SF Mono", Consolas, monospace;
+      resize: vertical;
+    }
+
+    /* Leaderboard */
+    .leaderboard {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .rank-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .rank-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+    }
+    .rank-pill.first {
+      border-color: var(--gold);
+      background: rgba(245, 158, 11, 0.14);
+      color: #fcd34d;
+    }
+
+    /* AI Solution Cards */
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(400px, 1fr));
+      gap: 12px;
+    }
+    .ai-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .ai-card.winner {
+      border-color: var(--gold);
+      box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.35);
+    }
+    .ai-card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .ai-name {
+      font-weight: 700;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .score-badge {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      background: rgba(59, 130, 246, 0.18);
+      color: #93c5fd;
+    }
+    .score-badge.high { background: rgba(34, 197, 94, 0.18); color: #4ade80; }
+    .score-badge.mid { background: rgba(245, 158, 11, 0.18); color: #fbbf24; }
+    .score-badge.low { background: rgba(239, 68, 68, 0.18); color: #f87171; }
+
+    .score-breakdown {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .sb-item {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 3px 7px;
+    }
+
+    .tc-results {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 11px;
+      max-height: 130px;
+      overflow-y: auto;
+    }
+    .tc-res-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--code-bg);
+      padding: 5px 8px;
+      border-radius: 6px;
+      border-left: 3px solid var(--border);
+      font-family: "SF Mono", Consolas, monospace;
+    }
+    .tc-res-row.pass { border-left-color: var(--green); }
+    .tc-res-row.fail { border-left-color: var(--red); }
+
+    pre.code-view {
+      margin: 0;
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      font-family: "SF Mono", Consolas, Monaco, monospace;
+      font-size: 12px;
+      line-height: 1.45;
+      max-height: 260px;
+      overflow: auto;
+      white-space: pre;
+      color: #d1e7ff;
+    }
+
+    .card-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+
+    /* Remote Autotyper Tab */
+    .remote-wrap {
+      width: 100%;
+      max-width: 780px;
+      margin: 20px auto;
+      padding: 0 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* Setup Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-card {
+      width: 100%;
+      max-width: 560px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .field-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 3px;
+      display: block;
+    }
+
+    @media (max-width: 980px) {
+      .arena-layout { grid-template-columns: 1fr; }
+      .left-pane { border-right: none; border-bottom: 1px solid var(--border); }
+      .cards-grid { grid-template-columns: 1fr; }
+    }
   </style>
 </head>
 <body>
-  <div class="wrap">
-    <div class="card">
-      <div class="top-bar">
-        <div class="title">⌨️ Remote Keyboard Autotyper</div>
-        <div style="display:flex; gap:8px; align-items:center;">
-          <span class="status-pill off" id="statePill">● OFF</span>
-          <button class="btn-sec" id="toggleSetupBtn" style="padding:6px 10px; font-size:12px;">⚙️ Setup</button>
+  <!-- Sticky Top Bar -->
+  <header class="topbar">
+    <div class="brand">
+      <span>⚡ Multi-AI Coding Arena</span>
+      <div class="tabs">
+        <button class="tab-btn active" id="tabArenaBtn">🧠 Coding Solver</button>
+        <button class="tab-btn" id="tabRemoteBtn">⌨️ Remote Keyboard</button>
+      </div>
+    </div>
+    <div class="top-right">
+      <span class="status-pill off" id="statePill">● Keyboard: OFF</span>
+      <button class="btn-red btn-sm" id="quickOffBtn" title="Turn PC Autotyper OFF">⏹️ Stop KB</button>
+      <button class="btn-sec btn-sm" id="openSetupBtn">⚙️ API Keys &amp; Setup</button>
+    </div>
+  </header>
+
+  <!-- VIEW 1: FULL-SCREEN MULTI-AI CODING SOLVER -->
+  <main class="view active" id="arenaView">
+    <div class="arena-layout">
+      <!-- Left Pane: Question + Models + Test Cases -->
+      <aside class="left-pane">
+        <div class="section-box">
+          <div class="section-title">
+            <span>1. Coding Question &amp; Language</span>
+            <select id="langSelect" style="width:auto; padding:4px 8px; font-size:12px;">
+              <option value="python">Python 3</option>
+              <option value="cpp">C++ (GCC 13)</option>
+              <option value="java">Java 21</option>
+              <option value="javascript">JavaScript (Node)</option>
+            </select>
+          </div>
+          <textarea id="questionBox" style="min-height:175px; resize:vertical;" placeholder="Yahan apna coding question paste karo (LeetCode, CodeChef, HackerRank, GFG, ya koi bhi problem + sample test cases)..."></textarea>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="btn-primary" id="solveAllBtn" style="flex:1;">🚀 Solve with All AIs + Check Tests</button>
+            <button class="btn-sec btn-sm" id="extractTcBtn" title="Extract test cases from question">🧪 Extract Tests</button>
+          </div>
+          <div id="arenaStatus" style="font-size:12px; color:var(--muted);">Ready. Paste a question &amp; click Solve.</div>
         </div>
-      </div>
 
-      <div id="setupBox" class="card" style="background:#010409; padding:12px;">
-        <div style="font-size:13px; font-weight:600;">🔐 GitHub Sync Connection (Saved locally in browser)</div>
-        <div class="setup-grid">
-          <input type="password" id="tokenInput" placeholder="GitHub Token (ghp_...)" />
-          <input type="text" id="gistInput" placeholder="Private Gist ID" />
+        <div class="section-box">
+          <div class="section-title">
+            <span>2. Select AIs to Compare</span>
+            <span style="font-size:11px; text-transform:none;">Parallel Run</span>
+          </div>
+          <div class="model-grid" id="modelSelector">
+            <label class="model-chip"><input type="checkbox" value="gemini" checked /> Gemini Flash <span class="tag-free">FREE</span></label>
+            <label class="model-chip"><input type="checkbox" value="nemotron550" checked /> Nemotron 550B <span class="tag-free">FREE</span></label>
+            <label class="model-chip"><input type="checkbox" value="nemotronLite" checked /> Nemotron Fast <span class="tag-free">FREE</span></label>
+            <label class="model-chip"><input type="checkbox" value="flint" checked /> Flint v1.1 <span class="tag-free">FREE</span></label>
+            <label class="model-chip"><input type="checkbox" value="deepseek" checked /> DeepSeek <span class="tag-key">KEY</span></label>
+            <label class="model-chip"><input type="checkbox" value="claude" /> Claude <span class="tag-key">KEY</span></label>
+            <label class="model-chip"><input type="checkbox" value="groq" /> Groq Llama 3.3 <span class="tag-free">FREE</span></label>
+          </div>
         </div>
-        <div class="controls">
-          <button class="btn-sec" id="saveSetupBtn" style="background:var(--accent); border:none;">Save & Connect</button>
-          <span id="setupMsg" style="font-size:12px; color:var(--muted);"></span>
+
+        <div class="section-box">
+          <div class="section-title">
+            <span>3. Test Case Checker (Real Compiler)</span>
+            <div style="display:flex; gap:6px;">
+              <button class="btn-sec btn-sm" id="addTcBtn">+ Add TC</button>
+              <button class="btn-green btn-sm" id="runAllTestsBtn">▶️ Run &amp; Score</button>
+            </div>
+          </div>
+          <div id="ioFormatNote" style="font-size:11px; color:var(--muted);">Sample &amp; edge test cases auto-extract honge (ya manually add karo).</div>
+          <div class="tc-list" id="tcList"></div>
         </div>
+      </aside>
+
+      <!-- Right Pane: Leaderboard + AI Code Cards -->
+      <section class="right-pane">
+        <div class="leaderboard" id="leaderboardBar">
+          <div class="rank-pills" id="rankPills">
+            <span style="font-size:13px; color:var(--muted);">🏆 Solve karne ke baad har AI ka test-case pass rate &amp; coding score yahan rank hoga.</span>
+          </div>
+          <button class="btn-gold btn-sm" id="sendWinnerBtn" disabled>⌨️ Send Winner to Keyboard</button>
+        </div>
+
+        <div class="cards-grid" id="cardsGrid">
+          <div class="section-box" style="grid-column: 1 / -1; text-align:center; padding:40px 20px; color:var(--muted);">
+            <div style="font-size:28px; margin-bottom:8px;">🧠⚔️🤖</div>
+            <div style="font-size:15px; font-weight:600; color:var(--text);">Multi-AI Coding Solver + Real Test Case Scorer</div>
+            <div style="font-size:13px; margin-top:6px;">Left side mein question paste karo ➔ Sabhi AIs parallel code banayenge ➔ Real compiler sabhi test cases check karega ➔ Top scorer code 1 click mein aapke PC keyboard par!</div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- VIEW 2: REMOTE KEYBOARD AUTOTYPER -->
+  <section class="view" id="remoteView">
+    <div class="remote-wrap">
+      <div class="section-box">
+        <div class="section-title">
+          <span>⌨️ Remote Keyboard Autotyper</span>
+          <span id="syncStatus" style="text-transform:none; font-weight:500;">Waiting...</span>
+        </div>
+        <textarea id="codeBox" class="mono" style="min-height:260px; resize:vertical;" placeholder="Yahan koi bhi code ya text paste karo... Phir 'ON / Send to Keyboard' dabao — aapke PC keyboard par smoothly map ho jayega!"></textarea>
+        <div style="display:flex; flex-wrap:wrap; gap:14px; font-size:13px; color:var(--muted);">
+          <label style="display:inline-flex; align-items:center; gap:6px; cursor:pointer;"><input type="checkbox" id="stripEnterTab" style="width:auto;" checked /> Strip Enter, Tab &amp; 2+ Spaces (Coding Mode)</label>
+          <label style="display:inline-flex; align-items:center; gap:6px; cursor:pointer;"><input type="checkbox" id="smartIndent" style="width:auto;" checked /> Smart Indent</label>
+        </div>
+        <div style="display:flex; flex-wrap:wrap; gap:8px;">
+          <button class="btn-green" id="turnOnBtn" style="flex:1; min-width:160px;">▶️ ON / Send to Keyboard</button>
+          <button class="btn-red" id="turnOffBtn" style="flex:1; min-width:120px;">⏹️ OFF</button>
+          <button class="btn-sec" id="pasteBtn">📋 Paste</button>
+          <button class="btn-sec" id="clearBtn">🗑️ Clear</button>
+        </div>
+        <div style="font-size:12px; color:var(--muted);" id="charCount">0 chars ready</div>
       </div>
+    </div>
+  </section>
 
-      <textarea id="codeBox" placeholder="Yahan koi bhi code ya text paste karo... Phir 'ON / Send to Keyboard' dabao — aapke PC keyboard par smoothly map ho jayega!"></textarea>
-
-      <div class="options">
-        <label><input type="checkbox" id="stripEnterTab" checked /> Strip Enter &amp; Tab (Coding Mode)</label>
-        <label><input type="checkbox" id="smartIndent" checked /> Smart Indent (Strip leading spaces)</label>
+  <!-- API KEYS & SETUP MODAL -->
+  <div class="modal-backdrop" id="setupModal">
+    <div class="modal-card">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <strong style="font-size:15px;">⚙️ API Keys &amp; GitHub Sync Setup (Browser LocalStorage Only)</strong>
+        <button class="btn-sec btn-sm" id="closeSetupBtn">✕</button>
       </div>
-
-      <div class="controls">
-        <button class="btn-on" id="turnOnBtn">▶️ ON / Send to Keyboard</button>
-        <button class="btn-off" id="turnOffBtn">⏹️ OFF</button>
-        <button class="btn-sec" id="pasteBtn">📋 Paste</button>
-        <button class="btn-sec" id="clearBtn">🗑️ Clear</button>
+      <div>
+        <label class="field-label">GitHub Token (Remote Keyboard Sync)</label>
+        <input type="password" id="kGithubToken" placeholder="ghp_..." />
       </div>
-
-      <div class="meta-row">
-        <span id="charCount">0 chars ready</span>
-        <span id="syncStatus">Waiting...</span>
+      <div>
+        <label class="field-label">Private Gist ID (Remote Keyboard Sync)</label>
+        <input type="text" id="kGistId" placeholder="d1304c7b..." />
+      </div>
+      <div>
+        <label class="field-label">Google Gemini API Key (Free Tier)</label>
+        <input type="password" id="kGemini" placeholder="AIza... or AQ..." />
+      </div>
+      <div>
+        <label class="field-label">OpenRouter API Key (Nemotron 550B / Lightning / Flint Free + Claude/DeepSeek)</label>
+        <input type="password" id="kOpenRouter" placeholder="sk-or-v1-..." />
+      </div>
+      <div>
+        <label class="field-label">DeepSeek API Key (Optional Direct)</label>
+        <input type="password" id="kDeepSeek" placeholder="sk-..." />
+      </div>
+      <div>
+        <label class="field-label">Groq API Key (Optional Free Tier Llama 3.3)</label>
+        <input type="password" id="kGroq" placeholder="gsk_..." />
+      </div>
+      <div>
+        <label class="field-label">Anthropic Claude API Key (Optional Direct)</label>
+        <input type="password" id="kClaude" placeholder="sk-ant-..." />
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:6px;">
+        <button class="btn-primary" id="saveKeysBtn">💾 Save Keys Locally</button>
       </div>
     </div>
   </div>
 
   <script>
-    const TOKEN_KEY = 'remote_autotyper_token';
-    const GIST_KEY = 'remote_autotyper_gist';
+    // =========================================================================
+    // Storage Keys (Never hardcoded in public repo; stored in browser only)
+    // =========================================================================
+    const STORE = {
+      token: 'remote_autotyper_token',
+      gist: 'remote_autotyper_gist',
+      gemini: 'arena_key_gemini',
+      openrouter: 'arena_key_openrouter',
+      deepseek: 'arena_key_deepseek',
+      groq: 'arena_key_groq',
+      claude: 'arena_key_claude'
+    };
 
-    const statePill = document.getElementById('statePill');
-    const setupBox = document.getElementById('setupBox');
-    const toggleSetupBtn = document.getElementById('toggleSetupBtn');
-    const tokenInput = document.getElementById('tokenInput');
-    const gistInput = document.getElementById('gistInput');
-    const saveSetupBtn = document.getElementById('saveSetupBtn');
-    const setupMsg = document.getElementById('setupMsg');
-    const codeBox = document.getElementById('codeBox');
-    const stripEnterTab = document.getElementById('stripEnterTab');
-    const smartIndent = document.getElementById('smartIndent');
-    const turnOnBtn = document.getElementById('turnOnBtn');
-    const turnOffBtn = document.getElementById('turnOffBtn');
-    const pasteBtn = document.getElementById('pasteBtn');
-    const clearBtn = document.getElementById('clearBtn');
-    const charCount = document.getElementById('charCount');
-    const syncStatus = document.getElementById('syncStatus');
-
-    // Parse #token=...&gist=... from URL hash once and wipe hash from address bar
+    // Parse #token=...&gist=...&gemini=...&openrouter=...&deepseek=...&groq=...&claude=...
     (function loadFromHash() {
       if (window.location.hash && window.location.hash.length > 1) {
         const params = new URLSearchParams(window.location.hash.slice(1));
-        const t = params.get('token');
-        const g = params.get('gist');
-        if (t) localStorage.setItem(TOKEN_KEY, t.trim());
-        if (g) localStorage.setItem(GIST_KEY, g.trim());
+        for (const [paramKey, storeKey] of Object.entries(STORE)) {
+          const val = params.get(paramKey);
+          if (val) localStorage.setItem(storeKey, val.trim());
+        }
         history.replaceState(null, '', window.location.pathname + window.location.search);
       }
     })();
 
-    function getCreds() {
-      return {
-        token: (localStorage.getItem(TOKEN_KEY) || '').trim(),
-        gistId: (localStorage.getItem(GIST_KEY) || '').trim()
-      };
-    }
+    const getKey = (k) => (localStorage.getItem(STORE[k]) || '').trim();
 
-    function cleanTextForCount(raw) {
+    // =========================================================================
+    // Tabs & Setup Modal
+    // =========================================================================
+    const tabArenaBtn = document.getElementById('tabArenaBtn');
+    const tabRemoteBtn = document.getElementById('tabRemoteBtn');
+    const arenaView = document.getElementById('arenaView');
+    const remoteView = document.getElementById('remoteView');
+    const setupModal = document.getElementById('setupModal');
+
+    function switchTab(tab) {
+      const isArena = tab === 'arena';
+      tabArenaBtn.classList.toggle('active', isArena);
+      tabRemoteBtn.classList.toggle('active', !isArena);
+      arenaView.classList.toggle('active', isArena);
+      remoteView.classList.toggle('active', !isArena);
+    }
+    tabArenaBtn.addEventListener('click', () => switchTab('arena'));
+    tabRemoteBtn.addEventListener('click', () => switchTab('remote'));
+
+    document.getElementById('openSetupBtn').addEventListener('click', () => {
+      document.getElementById('kGithubToken').value = getKey('token');
+      document.getElementById('kGistId').value = getKey('gist');
+      document.getElementById('kGemini').value = getKey('gemini');
+      document.getElementById('kOpenRouter').value = getKey('openrouter');
+      document.getElementById('kDeepSeek').value = getKey('deepseek');
+      document.getElementById('kGroq').value = getKey('groq');
+      document.getElementById('kClaude').value = getKey('claude');
+      setupModal.classList.add('open');
+    });
+    document.getElementById('closeSetupBtn').addEventListener('click', () => setupModal.classList.remove('open'));
+    document.getElementById('saveKeysBtn').addEventListener('click', () => {
+      const mapping = {
+        token: 'kGithubToken',
+        gist: 'kGistId',
+        gemini: 'kGemini',
+        openrouter: 'kOpenRouter',
+        deepseek: 'kDeepSeek',
+        groq: 'kGroq',
+        claude: 'kClaude'
+      };
+      for (const [k, elId] of Object.entries(mapping)) {
+        const v = document.getElementById(elId).value.trim();
+        if (v) localStorage.setItem(STORE[k], v);
+        else localStorage.removeItem(STORE[k]);
+      }
+      setupModal.classList.remove('open');
+      pullRemoteState(true);
+    });
+
+    // =========================================================================
+    // Remote Keyboard Sync (GitHub Gist)
+    // =========================================================================
+    const statePill = document.getElementById('statePill');
+    const codeBox = document.getElementById('codeBox');
+    const stripEnterTab = document.getElementById('stripEnterTab');
+    const smartIndent = document.getElementById('smartIndent');
+    const charCount = document.getElementById('charCount');
+    const syncStatus = document.getElementById('syncStatus');
+
+    function cleanForKeyboard(raw) {
       let txt = (raw || '').replace(/\r\n/g, '\n').replace(/\r/g, '\n');
       if (stripEnterTab.checked) {
-        txt = txt
-          .replace(/\t/g, '')
-          .split('\n')
-          .map(l => l.trimStart().replace(/ {2,}/g, ' '))
-          .join('');
+        txt = txt.replace(/\t/g, '').split('\n').map(l => l.trimStart().replace(/ {2,}/g, ' ')).join('');
       } else if (smartIndent.checked) {
         txt = txt.split('\n').map(l => l.trimStart()).join('\n');
       }
       return txt;
     }
 
-    function updateCounter() {
-      const cleaned = cleanTextForCount(codeBox.value);
-      charCount.textContent = `${cleaned.length} chars ready`;
+    function updateCharCount() {
+      charCount.textContent = `${cleanForKeyboard(codeBox.value).length} chars ready`;
     }
 
-    function setPill(enabled) {
-      if (enabled) {
-        statePill.textContent = '● ON (Keyboard Active)';
-        statePill.className = 'status-pill on';
-      } else {
-        statePill.textContent = '● OFF';
-        statePill.className = 'status-pill off';
-      }
+    function setKeyboardPill(enabled) {
+      statePill.textContent = enabled ? '● Keyboard: ON' : '● Keyboard: OFF';
+      statePill.className = `status-pill ${enabled ? 'on' : 'off'}`;
     }
 
-    function refreshSetupUI() {
-      const { token, gistId } = getCreds();
-      tokenInput.value = token;
-      gistInput.value = gistId;
-      if (token && gistId) {
-        setupBox.classList.add('hidden');
-        syncStatus.textContent = '🟢 Connected to GitHub';
-      } else {
-        setupBox.classList.remove('hidden');
-        syncStatus.textContent = '⚠️ Setup required';
-      }
-    }
-
-    toggleSetupBtn.addEventListener('click', () => {
-      setupBox.classList.toggle('hidden');
-    });
-
-    saveSetupBtn.addEventListener('click', async () => {
-      const t = tokenInput.value.trim();
-      const g = gistInput.value.trim();
-      if (!t || !g) {
-        setupMsg.textContent = 'Enter both Token and Gist ID';
-        return;
-      }
-      localStorage.setItem(TOKEN_KEY, t);
-      localStorage.setItem(GIST_KEY, g);
-      setupMsg.textContent = 'Saved!';
-      refreshSetupUI();
-      await pullState(true);
-    });
-
-    async function pushState(enabled) {
-      const { token, gistId } = getCreds();
+    async function pushKeyboardState(enabled, customCode = null) {
+      const token = getKey('token');
+      const gistId = getKey('gist');
       if (!token || !gistId) {
-        setupBox.classList.remove('hidden');
-        syncStatus.textContent = '⚠️ Pehle Setup mein Token & Gist ID save karo';
-        return;
+        setupModal.classList.add('open');
+        return false;
       }
-
-      const raw = codeBox.value;
-      const preparedText = stripEnterTab.checked ? cleanTextForCount(raw) : raw;
-      if (enabled && !preparedText.trim()) {
-        syncStatus.textContent = '⚠️ Pehle kuch text paste karo!';
-        return;
+      const sourceText = customCode !== null ? customCode : codeBox.value;
+      if (customCode !== null) {
+        codeBox.value = customCode;
+        updateCharCount();
       }
-
-      turnOnBtn.disabled = true;
-      turnOffBtn.disabled = true;
-      syncStatus.textContent = '⏳ Syncing...';
-
+      const prepared = stripEnterTab.checked ? cleanForKeyboard(sourceText) : sourceText;
+      if (enabled && !prepared.trim()) {
+        syncStatus.textContent = '⚠️ Text empty!';
+        return false;
+      }
+      syncStatus.textContent = '⏳ Syncing to PC keyboard...';
       try {
-        const payload = {
-          enabled: !!enabled,
-          text: preparedText,
-          smartIndent: !!smartIndent.checked,
-          stripNewlines: !!stripEnterTab.checked,
-          updatedAt: new Date().toISOString()
-        };
-
         const res = await fetch(`https://api.github.com/gists/${gistId}`, {
           method: 'PATCH',
           headers: {
@@ -335,34 +718,41 @@
           },
           body: JSON.stringify({
             files: {
-              'autotyper-state.json': { content: JSON.stringify(payload) }
+              'autotyper-state.json': {
+                content: JSON.stringify({
+                  enabled: !!enabled,
+                  text: prepared,
+                  smartIndent: !!smartIndent.checked,
+                  stripNewlines: !!stripEnterTab.checked,
+                  updatedAt: new Date().toISOString()
+                })
+              }
             }
           })
         });
-
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        setPill(enabled);
+        setKeyboardPill(enabled);
         syncStatus.textContent = enabled
-          ? `🟢 Keyboard ON! (${preparedText.length} chars synced at ${new Date().toLocaleTimeString()})`
-          : `🔴 Keyboard OFF (${new Date().toLocaleTimeString()})`;
+          ? `🟢 Keyboard ON (${prepared.length} chars synced)`
+          : `🔴 Keyboard OFF`;
+        return true;
       } catch (err) {
-        syncStatus.textContent = `❌ Sync failed: ${err.message}`;
-      } finally {
-        turnOnBtn.disabled = false;
-        turnOffBtn.disabled = false;
+        syncStatus.textContent = `❌ Sync error: ${err.message}`;
+        return false;
       }
     }
 
     let lastSeenUpdated = null;
-    async function pullState(force = false) {
-      const { token, gistId } = getCreds();
-      if (!token || !gistId) return;
+    async function pullRemoteState(force = false) {
+      const token = getKey('token');
+      const gistId = getKey('gist');
+      if (!token || !gistId) {
+        syncStatus.textContent = '⚠️ Setup GitHub Token & Gist ID';
+        return;
+      }
       try {
         const res = await fetch(`https://api.github.com/gists/${gistId}?_=${Date.now()}`, {
-          headers: {
-            'Authorization': `token ${token}`,
-            'Accept': 'application/vnd.github.v3+json'
-          }
+          headers: { 'Authorization': `token ${token}`, 'Accept': 'application/vnd.github.v3+json' }
         });
         if (!res.ok) return;
         const data = await res.json();
@@ -371,40 +761,654 @@
         const st = JSON.parse(fileObj.content);
         if (force || st.updatedAt !== lastSeenUpdated) {
           lastSeenUpdated = st.updatedAt;
-          setPill(!!st.enabled);
+          setKeyboardPill(!!st.enabled);
           if (typeof st.text === 'string' && document.activeElement !== codeBox && (!codeBox.value || force)) {
             codeBox.value = st.text;
-            updateCounter();
+            updateCharCount();
           }
+          syncStatus.textContent = st.enabled ? '🟢 Connected & Active' : '🟢 Connected (Idle)';
         }
       } catch (e) {}
     }
 
-    turnOnBtn.addEventListener('click', () => pushState(true));
-    turnOffBtn.addEventListener('click', () => pushState(false));
-    pasteBtn.addEventListener('click', async () => {
+    document.getElementById('turnOnBtn').addEventListener('click', () => pushKeyboardState(true));
+    document.getElementById('turnOffBtn').addEventListener('click', () => pushKeyboardState(false));
+    document.getElementById('quickOffBtn').addEventListener('click', () => pushKeyboardState(false));
+    document.getElementById('pasteBtn').addEventListener('click', async () => {
+      try { codeBox.value = await navigator.clipboard.readText(); updateCharCount(); }
+      catch { codeBox.focus(); }
+    });
+    document.getElementById('clearBtn').addEventListener('click', () => {
+      codeBox.value = ''; updateCharCount(); pushKeyboardState(false);
+    });
+    codeBox.addEventListener('input', updateCharCount);
+    stripEnterTab.addEventListener('change', updateCharCount);
+    smartIndent.addEventListener('change', updateCharCount);
+
+    pullRemoteState(true);
+    setInterval(() => pullRemoteState(false), 3500);
+
+    // =========================================================================
+    // Multi-AI Providers (Browser CORS Verified)
+    // =========================================================================
+    const AI_DEFS = {
+      gemini: {
+        id: 'gemini',
+        name: 'Gemini Flash',
+        badge: 'Google Free',
+        run: async (prompt) => {
+          const key = getKey('gemini');
+          if (!key) throw new Error('Gemini API Key missing (⚙️ Setup)');
+          const models = ['gemini-flash-latest', 'gemini-3.1-flash-lite-preview'];
+          let lastErr = 'Gemini failed';
+          for (const m of models) {
+            const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(key)}`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig: { temperature: 0.15 } })
+            });
+            const d = await r.json().catch(() => ({}));
+            if (r.ok && d.candidates?.[0]?.content?.parts?.[0]?.text) {
+              return { text: d.candidates[0].content.parts[0].text, modelUsed: m };
+            }
+            lastErr = d.error?.message || `HTTP ${r.status}`;
+          }
+          throw new Error(lastErr);
+        }
+      },
+      nemotron550: {
+        id: 'nemotron550',
+        name: 'Nemotron 550B',
+        badge: 'OpenRouter Free',
+        run: (prompt) => callOpenRouter(prompt, 'nvidia/nemotron-3-ultra-550b-a55b:free')
+      },
+      nemotronLite: {
+        id: 'nemotronLite',
+        name: 'Nemotron Lightning',
+        badge: 'OpenRouter Free',
+        run: (prompt) => callOpenRouter(prompt, 'nvidia/nemotron-3.5-lightning:free')
+      },
+      flint: {
+        id: 'flint',
+        name: 'Flint v1.1',
+        badge: 'OpenRouter Free',
+        run: (prompt) => callOpenRouter(prompt, 'recursive/flint-v1.1:free')
+      },
+      deepseek: {
+        id: 'deepseek',
+        name: 'DeepSeek',
+        badge: 'Direct / OpenRouter',
+        run: async (prompt) => {
+          const dsKey = getKey('deepseek');
+          if (dsKey) {
+            const r = await fetch('https://api.deepseek.com/v1/chat/completions', {
+              method: 'POST',
+              headers: { 'Authorization': `Bearer ${dsKey}`, 'Content-Type': 'application/json' },
+              body: JSON.stringify({ model: 'deepseek-flash', messages: [{ role: 'user', content: prompt }], temperature: 0.15 })
+            });
+            const d = await r.json().catch(() => ({}));
+            if (r.ok && d.choices?.[0]?.message?.content) {
+              return { text: d.choices[0].message.content, modelUsed: 'deepseek-flash' };
+            }
+            // Fallback to OpenRouter if direct balance is insufficient
+            if (getKey('openrouter')) {
+              return await callOpenRouter(prompt, 'deepseek/deepseek-chat');
+            }
+            throw new Error(d.error?.message || `HTTP ${r.status}`);
+          }
+          return await callOpenRouter(prompt, 'deepseek/deepseek-chat');
+        }
+      },
+      claude: {
+        id: 'claude',
+        name: 'Claude',
+        badge: 'Anthropic / OpenRouter',
+        run: async (prompt) => {
+          const cKey = getKey('claude');
+          if (cKey) {
+            const r = await fetch('https://api.anthropic.com/v1/messages', {
+              method: 'POST',
+              headers: {
+                'x-api-key': cKey,
+                'anthropic-version': '2023-06-01',
+                'anthropic-dangerous-direct-browser-access': 'true',
+                'Content-Type': 'application/json'
+              },
+              body: JSON.stringify({
+                model: 'claude-3-5-haiku-latest',
+                max_tokens: 2048,
+                messages: [{ role: 'user', content: prompt }]
+              })
+            });
+            const d = await r.json().catch(() => ({}));
+            if (r.ok && d.content?.[0]?.text) {
+              return { text: d.content[0].text, modelUsed: 'claude-3-5-haiku' };
+            }
+            throw new Error(d.error?.message || `HTTP ${r.status}`);
+          }
+          return await callOpenRouter(prompt, 'anthropic/claude-3.5-haiku');
+        }
+      },
+      groq: {
+        id: 'groq',
+        name: 'Groq Llama 3.3 70B',
+        badge: 'Groq Free',
+        run: async (prompt) => {
+          const gKey = getKey('groq');
+          if (!gKey) throw new Error('Groq API Key missing (⚙️ Setup)');
+          const r = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+            method: 'POST',
+            headers: { 'Authorization': `Bearer ${gKey}`, 'Content-Type': 'application/json' },
+            body: JSON.stringify({ model: 'llama-3.3-70b-versatile', messages: [{ role: 'user', content: prompt }], temperature: 0.15 })
+          });
+          const d = await r.json().catch(() => ({}));
+          if (r.ok && d.choices?.[0]?.message?.content) {
+            return { text: d.choices[0].message.content, modelUsed: 'llama-3.3-70b' };
+          }
+          throw new Error(d.error?.message || `HTTP ${r.status}`);
+        }
+      }
+    };
+
+    async function callOpenRouter(prompt, modelId) {
+      const orKey = getKey('openrouter');
+      if (!orKey) throw new Error('OpenRouter API Key missing (⚙️ Setup)');
+      const r = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${orKey}`,
+          'Content-Type': 'application/json',
+          'HTTP-Referer': window.location.origin,
+          'X-Title': 'Multi-AI Coding Arena'
+        },
+        body: JSON.stringify({
+          model: modelId,
+          messages: [{ role: 'user', content: prompt }],
+          temperature: 0.15
+        })
+      });
+      const d = await r.json().catch(() => ({}));
+      if (r.ok && d.choices?.[0]?.message?.content) {
+        return { text: d.choices[0].message.content, modelUsed: d.model || modelId };
+      }
+      throw new Error(d.error?.message || `HTTP ${r.status}`);
+    }
+
+    // =========================================================================
+    // Test Cases + Real Compiler Runner (Wandbox) + Coding Scorer
+    // =========================================================================
+    const questionBox = document.getElementById('questionBox');
+    const langSelect = document.getElementById('langSelect');
+    const arenaStatus = document.getElementById('arenaStatus');
+    const tcList = document.getElementById('tcList');
+    const ioFormatNote = document.getElementById('ioFormatNote');
+    const cardsGrid = document.getElementById('cardsGrid');
+    const rankPills = document.getElementById('rankPills');
+    const sendWinnerBtn = document.getElementById('sendWinnerBtn');
+
+    let testCases = [];
+    let ioContract = '';
+    let aiResults = new Map(); // id -> { id, name, code, complexity, raw, error, testResults, score, breakdown }
+
+    function escHtml(s) {
+      return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function renderTestCases() {
+      tcList.innerHTML = '';
+      if (testCases.length === 0) {
+        tcList.innerHTML = '<div style="font-size:12px; color:var(--muted);">No test cases yet. Click "Extract Tests" or "+ Add TC".</div>';
+        return;
+      }
+      testCases.forEach((tc, idx) => {
+        const div = document.createElement('div');
+        div.className = 'tc-item';
+        div.innerHTML = `
+          <div style="display:flex; justify-content:space-between; align-items:center; font-size:11px; color:var(--muted);">
+            <strong>Test Case #${idx + 1}</strong>
+            <button class="btn-sec btn-sm" data-del="${idx}" style="padding:2px 6px; font-size:10px;">✕</button>
+          </div>
+          <div class="tc-row">
+            <div>
+              <div style="font-size:10px; color:var(--muted); margin-bottom:2px;">STDIN Input</div>
+              <textarea data-idx="${idx}" data-field="stdin">${escHtml(tc.stdin)}</textarea>
+            </div>
+            <div>
+              <div style="font-size:10px; color:var(--muted); margin-bottom:2px;">Expected STDOUT</div>
+              <textarea data-idx="${idx}" data-field="expected">${escHtml(tc.expected)}</textarea>
+            </div>
+          </div>
+        `;
+        tcList.appendChild(div);
+      });
+
+      tcList.querySelectorAll('textarea').forEach(ta => {
+        ta.addEventListener('input', (e) => {
+          const i = Number(e.target.dataset.idx);
+          const f = e.target.dataset.field;
+          if (testCases[i]) testCases[i][f] = e.target.value;
+        });
+      });
+      tcList.querySelectorAll('button[data-del]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          const i = Number(e.target.dataset.del);
+          testCases.splice(i, 1);
+          renderTestCases();
+        });
+      });
+    }
+
+    document.getElementById('addTcBtn').addEventListener('click', () => {
+      testCases.push({ stdin: '', expected: '' });
+      renderTestCases();
+    });
+
+    function parseJsonSafe(raw) {
+      let clean = (raw || '').replace(/```json/gi, '').replace(/```/g, '').trim();
+      const s = clean.indexOf('{');
+      const e = clean.lastIndexOf('}');
+      if (s !== -1 && e !== -1) clean = clean.slice(s, e + 1);
+      return JSON.parse(clean);
+    }
+
+    function extractCodeBlock(raw) {
+      if (!raw) return '';
+      const match = raw.match(/```(?:\w+)?\s*\n([\s\S]*?)```/);
+      if (match && match[1]) return match[1].trim();
+      return raw.trim();
+    }
+
+    async function runWithAnyFastAI(prompt) {
+      const order = ['gemini', 'nemotron550', 'nemotronLite', 'flint', 'groq'];
+      for (const id of order) {
+        try {
+          return await AI_DEFS[id].run(prompt);
+        } catch (e) {}
+      }
+      throw new Error('Koi bhi active API key configured nahi hai (⚙️ API Keys & Setup check karo).');
+    }
+
+    async function extractTestCasesFromQuestion() {
+      const q = questionBox.value.trim();
+      if (!q) {
+        arenaStatus.textContent = '⚠️ Pehle coding question paste karo!';
+        return;
+      }
+      arenaStatus.textContent = '🧪 Extracting standardized stdin/stdout test cases...';
+      const prompt = `Analyze this coding problem and extract a clean standardized stdin/stdout format and test cases (including sample examples from the problem + 1 edge test case).
+
+PROBLEM:
+${q}
+
+RULES:
+1. Convert any LeetCode-style parameters into simple whitespace/newline-separated stdin lines (e.g., first line N or array elements space-separated, next line target, etc.) so ANY standalone program can read stdin and print stdout.
+2. Expected output must match exact printed stdout (e.g. "[0, 1]" or "0 1" — state exact format in io_contract!).
+3. Respond ONLY with valid JSON:
+{
+  "io_contract": "Exact 2-line specification of stdin format and stdout format",
+  "test_cases": [
+    { "stdin": "...", "expected": "..." }
+  ]
+}`;
+
+      const res = await runWithAnyFastAI(prompt);
+      const parsed = parseJsonSafe(res.text);
+      ioContract = parsed.io_contract || '';
+      const arr = Array.isArray(parsed.test_cases) ? parsed.test_cases : [];
+      testCases = arr.map(tc => ({
+        stdin: String(tc.stdin ?? ''),
+        expected: String(tc.expected ?? '').trim()
+      })).filter(tc => tc.expected !== '');
+      ioFormatNote.textContent = ioContract ? `📐 Format: ${ioContract}` : 'Extracted test cases ready.';
+      renderTestCases();
+    }
+
+    document.getElementById('extractTcBtn').addEventListener('click', async () => {
       try {
-        const txt = await navigator.clipboard.readText();
-        codeBox.value = txt;
-        updateCounter();
+        await extractTestCasesFromQuestion();
+        arenaStatus.textContent = `✅ Extracted ${testCases.length} test case(s)!`;
       } catch (e) {
-        codeBox.focus();
-        syncStatus.textContent = 'Long-press or Ctrl+V inside the box to paste.';
+        arenaStatus.textContent = `❌ Extract failed: ${e.message}`;
       }
     });
-    clearBtn.addEventListener('click', () => {
-      codeBox.value = '';
-      updateCounter();
-      pushState(false);
-    });
-    codeBox.addEventListener('input', updateCounter);
-    stripEnterTab.addEventListener('change', updateCounter);
-    smartIndent.addEventListener('change', updateCounter);
 
-    refreshSetupUI();
-    updateCounter();
-    pullState(true);
-    setInterval(() => pullState(false), 3000);
+    const WANDBOX_COMPILER = {
+      python: 'cpython-3.15.2',
+      cpp: 'gcc-13.2.0',
+      java: 'openjdk-jdk-21+35',
+      javascript: 'nodejs-20.17.0'
+    };
+
+    function prepareCodeForCompiler(lang, code) {
+      if (lang === 'java') {
+        // Wandbox compiles as prog.java — non-public Main or public class prog
+        let fixed = code.replace(/\bpublic\s+class\s+\w+/g, 'public class prog');
+        if (!/\bclass\s+prog\b/.test(fixed)) {
+          fixed = fixed.replace(/\bclass\s+(Main|Solution)\b/g, 'public class prog');
+        }
+        return fixed;
+      }
+      return code;
+    }
+
+    function normalizeOut(s) {
+      return String(s || '')
+        .replace(/\r\n/g, '\n')
+        .split('\n')
+        .map(line => line.trimEnd())
+        .join('\n')
+        .trim();
+    }
+
+    async function executeCodeOnWandbox(lang, code, stdin) {
+      const compiler = WANDBOX_COMPILER[lang] || WANDBOX_COMPILER.python;
+      const prepared = prepareCodeForCompiler(lang, code);
+      const res = await fetch('https://wandbox.org/api/compile.json', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ compiler, code: prepared, stdin: stdin || '' })
+      });
+      if (!res.ok) throw new Error(`Compiler HTTP ${res.status}`);
+      const d = await res.json();
+      if (d.compiler_error && d.compiler_error.trim()) {
+        return { ok: false, stdout: '', error: d.compiler_error.trim().slice(0, 220) };
+      }
+      if (d.status !== '0') {
+        const errTxt = (d.program_error || d.compiler_message || `Exit ${d.status}`).trim();
+        return { ok: false, stdout: d.program_output || '', error: errTxt.slice(0, 220) };
+      }
+      return { ok: true, stdout: d.program_output || '', error: '' };
+    }
+
+    async function scoreCodeWithJudge(question, lang, code, passedCount, totalCount) {
+      const testPts = totalCount > 0 ? Math.round((passedCount / totalCount) * 60) : 0;
+      const judgePrompt = `Rate this ${lang} solution strictly for competitive coding quality.
+Question: ${question.slice(0, 1200)}
+Passed Tests: ${passedCount}/${totalCount}
+Code:
+\`\`\`${lang}
+${code.slice(0, 3500)}
+\`\`\`
+Respond ONLY with valid JSON:
+{
+  "time_complexity": "e.g. O(n)",
+  "space_complexity": "e.g. O(n)",
+  "complexity_score": 0 to 25 integer,
+  "quality_score": 0 to 15 integer,
+  "verdict": "Short 1-line summary"
+}`;
+      try {
+        const res = await runWithAnyFastAI(judgePrompt);
+        const j = parseJsonSafe(res.text);
+        const comp = Math.max(0, Math.min(25, Number(j.complexity_score) || 15));
+        const qual = Math.max(0, Math.min(15, Number(j.quality_score) || 10));
+        return {
+          total: testPts + comp + qual,
+          testPts,
+          compPts: comp,
+          qualPts: qual,
+          timeComp: j.time_complexity || '—',
+          spaceComp: j.space_complexity || '—',
+          verdict: j.verdict || ''
+        };
+      } catch {
+        const comp = passedCount > 0 ? 18 : 10;
+        const qual = code.length > 30 ? 10 : 5;
+        return {
+          total: testPts + comp + qual,
+          testPts,
+          compPts: comp,
+          qualPts: qual,
+          timeComp: '—',
+          spaceComp: '—',
+          verdict: 'Evaluated by test suite'
+        };
+      }
+    }
+
+    async function testAndScoreEntry(entry) {
+      if (!entry.code) return;
+      const lang = langSelect.value;
+      const question = questionBox.value.trim();
+
+      if (testCases.length === 0) {
+        entry.testResults = [];
+        entry.score = await scoreCodeWithJudge(question, lang, entry.code, 0, 0);
+        return;
+      }
+
+      const results = [];
+      for (const tc of testCases) {
+        try {
+          const exec = await executeCodeOnWandbox(lang, entry.code, tc.stdin);
+          const got = normalizeOut(exec.stdout);
+          const exp = normalizeOut(tc.expected);
+          const pass = exec.ok && got === exp;
+          results.push({
+            pass,
+            got: exec.ok ? got : (exec.error || 'Runtime Error'),
+            expected: exp
+          });
+        } catch (err) {
+          results.push({ pass: false, got: err.message, expected: tc.expected });
+        }
+      }
+      entry.testResults = results;
+      const passed = results.filter(r => r.pass).length;
+      entry.score = await scoreCodeWithJudge(question, lang, entry.code, passed, results.length);
+    }
+
+    function renderArenaCards() {
+      const entries = Array.from(aiResults.values());
+      const ranked = entries
+        .filter(e => e.score)
+        .sort((a, b) => b.score.total - a.score.total);
+      const winnerId = ranked.length > 0 ? ranked[0].id : null;
+
+      // Leaderboard
+      if (ranked.length === 0) {
+        rankPills.innerHTML = '<span style="font-size:13px; color:var(--muted);">⏳ Waiting for scores...</span>';
+        sendWinnerBtn.disabled = true;
+      } else {
+        const medals = ['🥇', '🥈', '🥉'];
+        rankPills.innerHTML = ranked.map((r, i) => {
+          const passed = (r.testResults || []).filter(t => t.pass).length;
+          const total = (r.testResults || []).length;
+          return `<span class="rank-pill ${i === 0 ? 'first' : ''}">${medals[i] || `#${i + 1}`} ${escHtml(r.name)}: <strong>${r.score.total}/100</strong> (${passed}/${total} ✅)</span>`;
+        }).join('');
+        sendWinnerBtn.disabled = false;
+        sendWinnerBtn.onclick = () => {
+          const w = aiResults.get(winnerId);
+          if (w && w.code) pushKeyboardState(true, w.code);
+        };
+      }
+
+      // Sort cards by score descending (or pending at bottom)
+      const ordered = [...entries].sort((a, b) => (b.score?.total ?? -1) - (a.score?.total ?? -1));
+      cardsGrid.innerHTML = '';
+
+      ordered.forEach((entry) => {
+        const isWinner = entry.id === winnerId && entry.score;
+        const card = document.createElement('div');
+        card.className = `ai-card ${isWinner ? 'winner' : ''}`;
+
+        let badgeHtml = `<span class="score-badge">${entry.statusText || '⏳ Solving...'}</span>`;
+        if (entry.score) {
+          const cls = entry.score.total >= 80 ? 'high' : entry.score.total >= 50 ? 'mid' : 'low';
+          badgeHtml = `<span class="score-badge ${cls}">${isWinner ? '🏆 ' : ''}${entry.score.total}/100</span>`;
+        } else if (entry.error) {
+          badgeHtml = `<span class="score-badge low">❌ Failed</span>`;
+        }
+
+        const passed = (entry.testResults || []).filter(t => t.pass).length;
+        const totalTc = (entry.testResults || []).length;
+
+        const sbHtml = entry.score ? `
+          <div class="score-breakdown">
+            <span class="sb-item">🧪 Tests: <strong>${entry.score.testPts}/60</strong> (${passed}/${totalTc})</span>
+            <span class="sb-item">⚡ Complexity: <strong>${entry.score.compPts}/25</strong> (${escHtml(entry.score.timeComp)})</span>
+            <span class="sb-item">✨ Quality: <strong>${entry.score.qualPts}/15</strong></span>
+          </div>
+          ${entry.score.verdict ? `<div style="font-size:11px; color:var(--muted);">${escHtml(entry.score.verdict)}</div>` : ''}
+        ` : '';
+
+        const tcHtml = (entry.testResults && entry.testResults.length > 0) ? `
+          <div class="tc-results">
+            ${entry.testResults.map((t, idx) => `
+              <div class="tc-res-row ${t.pass ? 'pass' : 'fail'}">
+                <span>TC #${idx + 1}: ${t.pass ? '✅ PASS' : '❌ FAIL'}</span>
+                <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:65%;" title="Expected: ${escHtml(t.expected)} | Got: ${escHtml(t.got)}">
+                  ${t.pass ? `Out: ${escHtml(t.got)}` : `Exp: ${escHtml(t.expected)} | Got: ${escHtml(t.got)}`}
+                </span>
+              </div>
+            `).join('')}
+          </div>
+        ` : '';
+
+        const bodyHtml = entry.error
+          ? `<div style="padding:10px; background:rgba(239,68,68,0.12); border-radius:8px; font-size:12px; color:#fca5a5;">${escHtml(entry.error)}</div>`
+          : `<pre class="code-view">${escHtml(entry.code || '// Generating code...')}</pre>`;
+
+        card.innerHTML = `
+          <div class="ai-card-head">
+            <div class="ai-name">
+              <span>${escHtml(entry.name)}</span>
+              <span style="font-size:10px; color:var(--muted); font-weight:500;">(${escHtml(entry.modelUsed || entry.badge)})</span>
+            </div>
+            ${badgeHtml}
+          </div>
+          ${sbHtml}
+          ${tcHtml}
+          ${bodyHtml}
+          <div class="card-actions">
+            <button class="btn-green btn-sm" data-send="${entry.id}" ${entry.code ? '' : 'disabled'}>⌨️ Send to Keyboard (ON)</button>
+            <button class="btn-sec btn-sm" data-copy="${entry.id}" ${entry.code ? '' : 'disabled'}>📋 Copy</button>
+            <button class="btn-sec btn-sm" data-retest="${entry.id}" ${entry.code ? '' : 'disabled'}>🧪 Run Tests</button>
+          </div>
+        `;
+        cardsGrid.appendChild(card);
+      });
+
+      cardsGrid.querySelectorAll('button[data-send]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const e = aiResults.get(btn.dataset.send);
+          if (e && e.code) pushKeyboardState(true, e.code);
+        });
+      });
+      cardsGrid.querySelectorAll('button[data-copy]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const e = aiResults.get(btn.dataset.copy);
+          if (e && e.code) {
+            await navigator.clipboard.writeText(e.code).catch(() => {});
+            btn.textContent = '✅ Copied';
+            setTimeout(() => { btn.textContent = '📋 Copy'; }, 1200);
+          }
+        });
+      });
+      cardsGrid.querySelectorAll('button[data-retest]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const e = aiResults.get(btn.dataset.retest);
+          if (!e || !e.code) return;
+          btn.disabled = true;
+          btn.textContent = '⏳ Testing...';
+          await testAndScoreEntry(e);
+          renderArenaCards();
+        });
+      });
+    }
+
+    document.getElementById('solveAllBtn').addEventListener('click', async () => {
+      const question = questionBox.value.trim();
+      if (!question) {
+        arenaStatus.textContent = '⚠️ Pehle coding question paste karo!';
+        return;
+      }
+      const selectedIds = Array.from(document.querySelectorAll('#modelSelector input:checked')).map(i => i.value);
+      if (selectedIds.length === 0) {
+        arenaStatus.textContent = '⚠️ Kam se kam 1 AI select karo!';
+        return;
+      }
+
+      const solveBtn = document.getElementById('solveAllBtn');
+      solveBtn.disabled = true;
+      aiResults.clear();
+
+      // Step 1: Extract test cases & standardized stdin/stdout format
+      if (testCases.length === 0 || !ioContract) {
+        try {
+          await extractTestCasesFromQuestion();
+        } catch (e) {
+          arenaStatus.textContent = `⚠️ Test extract warning: ${e.message}`;
+        }
+      }
+
+      const lang = langSelect.value;
+      for (const id of selectedIds) {
+        const def = AI_DEFS[id];
+        aiResults.set(id, {
+          id,
+          name: def.name,
+          badge: def.badge,
+          statusText: '⏳ Solving...',
+          code: '',
+          error: '',
+          testResults: [],
+          score: null
+        });
+      }
+      renderArenaCards();
+      arenaStatus.textContent = `🚀 Solving across ${selectedIds.length} AIs in parallel...`;
+
+      const solvePrompt = `Solve this competitive coding problem in ${lang}.
+
+PROBLEM:
+${question}
+
+${ioContract ? `STANDARDIZED INPUT/OUTPUT FORMAT (MUST FOLLOW EXACTLY):
+${ioContract}
+` : 'Write a complete standalone runnable program reading from stdin and printing ONLY the final answer to stdout.'}
+
+RULES:
+1. Output ONLY ONE complete, clean, bug-free ${lang} code block (\`\`\`${lang} ... \`\`\`).
+2. Do NOT print prompts like "Enter input:" — print ONLY the exact output.
+3. For Java: use "public class Main" with main(String[] args).
+4. Optimize Time & Space complexity.`;
+
+      // Step 2: Parallel AI Solve + Immediate Test & Score per AI
+      await Promise.allSettled(selectedIds.map(async (id) => {
+        const entry = aiResults.get(id);
+        try {
+          const out = await AI_DEFS[id].run(solvePrompt);
+          entry.modelUsed = out.modelUsed;
+          entry.code = extractCodeBlock(out.text);
+          entry.statusText = '🧪 Testing...';
+          renderArenaCards();
+
+          await testAndScoreEntry(entry);
+          entry.statusText = '✅ Done';
+        } catch (err) {
+          entry.error = err.message;
+        }
+        renderArenaCards();
+      }));
+
+      solveBtn.disabled = false;
+      arenaStatus.textContent = `✅ Complete! Checked ${testCases.length} test case(s) across ${selectedIds.length} AIs.`;
+    });
+
+    document.getElementById('runAllTestsBtn').addEventListener('click', async () => {
+      const entries = Array.from(aiResults.values()).filter(e => e.code);
+      if (entries.length === 0) {
+        arenaStatus.textContent = '⚠️ Pehle AI se solutions generate karo!';
+        return;
+      }
+      arenaStatus.textContent = '🧪 Running all test cases & recalculating scores...';
+      await Promise.allSettled(entries.map(e => testAndScoreEntry(e)));
+      renderArenaCards();
+      arenaStatus.textContent = `✅ Re-scored ${entries.length} AI solutions on ${testCases.length} test case(s)!`;
+    });
+
+    renderTestCases();
   </script>
 </body>
 </html>
