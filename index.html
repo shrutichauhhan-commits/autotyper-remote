@@ -1035,13 +1035,16 @@
             </div>
             <div class="img-thumbs" id="projImgThumbs" style="display:none;"></div>
           </div>
-          <button class="btn-primary" id="projScanBtn" type="button" style="width:100%;">🔍 Scan Photos → Create / Merge Files</button>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button class="btn-sec" id="projScanTreeBtn" type="button" style="flex:1; min-width:155px;" title="Sidebar photo se sirf folders & filenames (extension ke sath) banao">📁 Scan Folders &amp; Files</button>
+            <button class="btn-primary" id="projScanContentBtn" type="button" style="flex:1; min-width:155px;" title="Open file ke 1 ya multiple scroll photos se code scan karke same file me merge karo">📄 Scan File Content</button>
+          </div>
           <div class="arena-progress-wrap" id="projProgressWrap">
             <div class="arena-progress-track">
               <div class="arena-progress-fill" id="projProgressFill"></div>
             </div>
           </div>
-          <div id="projStatus" style="font-size:12px; color:var(--muted);">Ready! VS Code photo Ctrl+V karo → "🔍 Scan Photos" same folder hierarchy, file names &amp; contents banakar GitHub folder me sync kar dega.</div>
+          <div id="projStatus" style="font-size:12px; color:var(--muted);">Step 1: Hierarchy photo paste karke "📁 Scan Folders &amp; Files" dabao. Step 2: File ke scroll photos paste karke "📄 Scan File Content" dabao!</div>
         </div>
 
         <div class="section-box" style="flex:1;">
@@ -3686,7 +3689,7 @@ Respond ONLY with valid JSON:
         return false;
       }
       renderProjectImageThumbs();
-      setProjProgress(null, `📸 ${projPastedImages.length} screenshot(s) ready! Aur paste karo ya "🔍 Scan Photos → Merge Files" dabao.`);
+      setProjProgress(null, `📸 ${projPastedImages.length} screenshot(s) ready! "📁 Scan Folders & Files" ya "📄 Scan File Content" dabao.`);
       return true;
     }
 
@@ -3895,6 +3898,9 @@ Respond ONLY with valid JSON:
         if (!existing && !p.includes('/')) {
           const matches = projFiles.filter(x => x.path.split('/').pop() === p);
           if (matches.length === 1) existing = matches[0];
+          else if (matches.length > 1 && projActivePath) {
+            existing = matches.find(m => m.path === projActivePath) || null;
+          }
         }
         if (!existing && p.includes('/')) {
           const base = p.split('/').pop();
@@ -3928,71 +3934,105 @@ Respond ONLY with valid JSON:
       return { createdCount, updatedCount };
     }
 
-    async function scanProjectScreenshots() {
+    async function scanProjectScreenshots(scanMode = 'tree') {
       if (projPastedImages.length === 0) {
         setProjProgress(null, '⚠️ Pehle kam se kam 1 IDE screenshot Ctrl+V ya Upload karo!');
         return;
       }
-      const btn = document.getElementById('projScanBtn');
-      btn.disabled = true;
-      setProjProgress(30, `👁️ Scanning ${projPastedImages.length} IDE screenshot(s) — building exact VS Code hierarchy...`);
+      const treeBtn = document.getElementById('projScanTreeBtn');
+      const contentBtn = document.getElementById('projScanContentBtn');
+      treeBtn.disabled = true;
+      contentBtn.disabled = true;
 
-      const existingDesc = projFiles.length > 0
-        ? projFiles.map(f => `FILE: ${f.path}\n${f.content ? 'CURRENT CONTENT:\n' + f.content.slice(0, 4500) : '(Empty stub in tree)'}`).join('\n---\n')
-        : 'None yet';
+      const isTree = scanMode === 'tree';
+      setProjProgress(30, isTree
+        ? `📁 Scanning ${projPastedImages.length} photo(s) for exact Folders & File names...`
+        : `📄 Reading & merging file code from ${projPastedImages.length} photo(s)...`);
 
-      const prompt = `You are an expert IDE screenshot & code analyzer.
-Analyze ALL ${projPastedImages.length} screenshot(s) carefully in order (Image 1 to Image ${projPastedImages.length}).
+      let prompt = '';
+      if (isTree) {
+        prompt = `You are an expert IDE file-explorer reader.
+Inspect ONLY the left Explorer sidebar ("FILES") across ALL ${projPastedImages.length} screenshot(s). DO NOT read editor code!
 
-EXISTING WORKSPACE FILES (DO NOT discard existing content unless merging new scrolled lines of that same file):
-${existingDesc}
-
-STRICT HIERARCHY & MULTI-IMAGE MERGE RULES:
-1. EXACT FOLDER HIERARCHY ("folders" + "files"):
-   - Read horizontal indentation & chevron arrows (▾ expanded, ▸ collapsed) pixel-by-pixel!
-   - IMPORTANT INDENTATION RULE: In VS Code, if \`▾ include\` is expanded above \`person.hpp\` (indented deeper), and \`person.cpp\` + \`main.cpp\` below are aligned at the SAME column as \`include\`, then \`person.hpp\` is \`src/include/person.hpp\` while \`person.cpp\` and \`main.cpp\` are \`src/person.cpp\` and \`src/main.cpp\` (NOT inside \`include\`)!
-   - Similarly, files under \`▾ _build\` (\`cmake_install.cmake\`, \`CMakeCache.txt\`, \`Makefile\`) MUST keep their \`_build/\` prefix (\`_build/cmake_install.cmake\`, etc.), and files aligned at root column (\`.gitignore\`, \`build\`, \`CMakeLists.txt\`, \`input.json\`, \`PROJECT_FILES_INSTRUCTIONS.md\`) have NO folder prefix!
-   - Include ALL visible folders (even collapsed/empty ones like \`_build/CMakeFiles\`, \`_build/test\`, \`test/bin\`, \`bin\`, \`src/include\`) in "folders".
-   - Keep separate exact paths for same-named files in different folders (\`src/person.cpp\` vs \`test/person.cpp\`, \`test/CMakeLists.txt\` vs \`CMakeLists.txt\`).
-2. EXACT FILE CONTENT & PARTIAL SCROLL MERGING:
-   - Match each open editor screenshot (from active tab + highlighted sidebar row) to its EXACT full path in "files".
-   - If multiple screenshots (and/or EXISTING WORKSPACE FILES) show DIFFERENT scrolled lines of the SAME file, MERGE them cleanly in line order without duplicating overlapping lines!
-   - Copy visible code verbatim. For files seen only in the sidebar tree whose editor isn't shown, set "has_visible_content": false and "content": "".
-3. TASK / INSTRUCTIONS: Summarize any visible instructions, README, or terminal text under "task_summary".
+STRICT FOLDER & FILE TREE RULES:
+1. Read horizontal indentation & chevron arrows (▾ expanded, ▸ collapsed) pixel-by-pixel!
+2. IMPORTANT INDENTATION RULE: In VS Code, if \`▾ include\` is expanded above \`person.hpp\` (indented deeper), and \`person.cpp\` + \`main.cpp\` below are aligned at the SAME column as \`include\`, then \`person.hpp\` is \`src/include/person.hpp\` while \`person.cpp\` and \`main.cpp\` are \`src/person.cpp\` and \`src/main.cpp\` (NOT inside \`include\`)!
+3. Files under \`▾ _build\` (\`cmake_install.cmake\`, \`CMakeCache.txt\`, \`Makefile\`) MUST keep their \`_build/\` prefix; root-aligned files (\`.gitignore\`, \`build\`, \`CMakeLists.txt\`, \`input.json\`, \`PROJECT_FILES_INSTRUCTIONS.md\`) have NO folder prefix.
+4. Include ALL visible folders (even collapsed/empty ones like \`_build/CMakeFiles\`, \`_build/test\`, \`test/bin\`, \`bin\`, \`src/include\`) in "folders", and EVERY visible file with its exact extension under its exact folder path in "files".
 
 Respond ONLY with valid JSON:
 {
-  "task_summary": "Visible task instructions or terminal info, else empty string",
   "folders": ["_build", "_build/CMakeFiles", "_build/test", "bin", "src", "src/include", "test", "test/bin"],
+  "files": ["_build/cmake_install.cmake", "src/include/person.hpp", "src/person.cpp", "CMakeLists.txt"]
+}`;
+      } else {
+        const treePaths = projFiles.map(f => f.path).join(', ') || 'None yet';
+        const existingWithCode = projFiles
+          .filter(f => f.content && f.content.trim())
+          .map(f => `FILE: ${f.path}\nCURRENT CAPTURED CONTENT:\n${f.content.slice(0, 4500)}`)
+          .join('\n---\n') || 'None yet';
+
+        prompt = `You are an expert IDE code screenshot reader & merger.
+Analyze ALL ${projPastedImages.length} screenshot(s) in order (Image 1 to Image ${projPastedImages.length}) to extract the exact code visible in the editor pane.
+
+KNOWN PROJECT FILE PATHS:
+${treePaths}
+
+CURRENTLY SELECTED FILE IN EXPLORER (hint if filename is ambiguous): ${projActivePath || 'None'}
+
+EXISTING CAPTURED FILE CONTENTS (merge new scrolled lines without duplicating overlap):
+${existingWithCode}
+
+STRICT CODE EXTRACTION & MERGE RULES:
+1. Detect WHICH exact file is open in the editor (look at the active/selected editor tab AND the highlighted row in the sidebar; match it to the exact path in KNOWN PROJECT FILE PATHS, e.g. \`person.hpp\` -> \`src/include/person.hpp\`, \`person.cpp\` inside \`src\` -> \`src/person.cpp\`).
+2. Read the code in the editor VERBATIM (preserving exact includes, class/method names, indentation, line order, comments). Do NOT invent missing code that isn't shown in the screenshots!
+3. If multiple screenshots (and/or EXISTING CAPTURED FILE CONTENTS) show DIFFERENT scrolled lines of the SAME file (e.g. lines 1-35 and lines 28-70), MERGE them seamlessly in line order with zero duplicate overlapping lines!
+
+Respond ONLY with valid JSON:
+{
   "files": [
     {
       "path": "src/include/person.hpp",
       "has_visible_content": true,
-      "content": "Exact merged content of this file, or empty string if only in sidebar tree"
+      "content": "Exact merged code from the screenshot(s)"
     }
   ]
 }`;
+      }
 
       try {
         const res = await runVisionPrompt(prompt, projPastedImages, true);
         const parsed = parseJsonSafe(res.text);
-        const stats = mergeProjectFilesFromScan(parsed.files || [], parsed.task_summary || '', parsed.folders || []);
+        const rawFiles = Array.isArray(parsed.files) ? parsed.files : [];
+        const normalizedItems = isTree
+          ? rawFiles.map(item => ({
+              path: typeof item === 'string' ? item : item?.path,
+              has_visible_content: false,
+              content: ''
+            }))
+          : rawFiles;
+
+        const stats = mergeProjectFilesFromScan(normalizedItems, '', parsed.folders || []);
         projPastedImages = [];
         renderProjectImageThumbs();
         let syncNote = '';
         if (projAutoGhSync.checked && getKey('token')) {
           syncNote = await syncProjectToGithubFolder(true);
         }
-        setProjProgress(100, `✅ VS Code tree ready! ${projFiles.length} files, ${projFolders.length} folders (${stats.createdCount} new, ${stats.updatedCount} updated)${syncNote ? ' • ' + syncNote : ''}`);
+        setProjProgress(100, isTree
+          ? `✅ Folders & Files ready! ${projFolders.length} folders, ${projFiles.length} files (${stats.createdCount} added)${syncNote ? ' • ' + syncNote : ''}`
+          : `✅ File content merged! (${stats.updatedCount} updated, ${stats.createdCount} new)${syncNote ? ' • ' + syncNote : ''}`);
         setTimeout(() => setProjProgress(null), 2600);
       } catch (err) {
         setProjProgress(null, `❌ Scan failed: ${err.message}`);
       } finally {
-        btn.disabled = false;
+        treeBtn.disabled = false;
+        contentBtn.disabled = false;
       }
     }
 
-    document.getElementById('projScanBtn').addEventListener('click', scanProjectScreenshots);
+    document.getElementById('projScanTreeBtn').addEventListener('click', () => scanProjectScreenshots('tree'));
+    document.getElementById('projScanContentBtn').addEventListener('click', () => scanProjectScreenshots('content'));
 
     document.getElementById('projAddFileBtn').addEventListener('click', () => {
       const p = prompt('New file path (e.g. src/person.cpp):');
