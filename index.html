@@ -508,6 +508,63 @@
       color: #93c5fd;
     }
 
+    /* AI Coding Round (Multi-File Project Workspace) */
+    .file-tree {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      max-height: 250px;
+      overflow-y: auto;
+    }
+    .file-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 6px 8px;
+      border-radius: 7px;
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      cursor: pointer;
+      font-size: 12px;
+      font-family: "SF Mono", Consolas, monospace;
+    }
+    .file-row.active {
+      border-color: var(--accent);
+      background: rgba(59, 130, 246, 0.16);
+      color: #fff;
+    }
+    .file-badge {
+      font-size: 10px;
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-weight: 700;
+    }
+    .file-badge.ocr { background: rgba(34, 197, 94, 0.18); color: #4ade80; }
+    .file-badge.tree { background: rgba(139, 155, 180, 0.16); color: var(--muted); }
+    .file-badge.ai { background: rgba(168, 85, 247, 0.2); color: #d8b4fe; }
+    .file-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+    .file-tab {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 4px 8px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-family: "SF Mono", Consolas, monospace;
+      cursor: pointer;
+    }
+    .file-tab.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
     /* Remote Autotyper Tab */
     .remote-wrap {
       width: 100%;
@@ -625,6 +682,7 @@
       <div class="tabs">
         <button class="tab-btn active" id="tabArenaBtn">🧠 Coding Solver</button>
         <button class="tab-btn" id="tabSurveyBtn">📋 Amazon Survey</button>
+        <button class="tab-btn" id="tabProjectBtn">🗂️ AI Coding Round</button>
         <button class="tab-btn" id="tabRemoteBtn">⌨️ Remote Keyboard</button>
       </div>
     </div>
@@ -634,6 +692,7 @@
         <button type="button" class="lang-pill active" id="tgModeOffBtn">OFF</button>
         <button type="button" class="lang-pill" id="tgModeCodingBtn">🧠 Coding ON</button>
         <button type="button" class="lang-pill cpp-pill" id="tgModeSurveyBtn">📋 Survey ON</button>
+        <button type="button" class="lang-pill" id="tgModeProjectBtn">🗂️ Project ON</button>
       </div>
       <span class="status-pill off" id="statePill">● Keyboard: OFF</span>
       <button class="btn-red btn-sm" id="quickOffBtn" title="Turn PC Autotyper OFF">⏹️ Stop KB</button>
@@ -850,7 +909,87 @@
     </div>
   </section>
 
-  <!-- VIEW 3: REMOTE KEYBOARD AUTOTYPER -->
+  <!-- VIEW 3: AI ASSISTANT CODING ROUND (MULTI-FILE IDE SCREENSHOT WORKSPACE) -->
+  <section class="view" id="projectView">
+    <div class="arena-layout">
+      <!-- Left Pane: Screenshots + Task + AI Select + File Tree -->
+      <aside class="left-pane">
+        <div class="section-box" id="projScanSectionBox">
+          <div class="section-title">
+            <span>1. IDE Screenshots &amp; Task</span>
+            <span style="font-size:11px; text-transform:none; color:var(--accent);">Auto-Detect &amp; Merge</span>
+          </div>
+          <div class="img-dropzone" id="projImgDropzone">
+            <div class="img-drop-head">
+              <span>📸 IDE Photos (same file ke multiple scrolls bhi): <strong>Ctrl+V</strong> / Upload</span>
+              <div style="display:flex; gap:5px;">
+                <input type="file" id="projImageInput" accept="image/*" multiple style="display:none;" />
+                <button class="btn-sec btn-sm" id="projUploadImgBtn" type="button" style="padding:3px 8px; font-size:11px;">📷 Upload</button>
+                <button class="btn-sec btn-sm" id="projClearImgsBtn" type="button" style="padding:3px 8px; font-size:11px; display:none;">🗑️ Clear</button>
+              </div>
+            </div>
+            <div class="img-thumbs" id="projImgThumbs" style="display:none;"></div>
+          </div>
+          <textarea id="projTaskBox" style="min-height:76px; resize:vertical;" placeholder="Task instructions / PROJECT_FILES_INSTRUCTIONS / error likho (ya screenshot scan se auto-fill hoga)..."></textarea>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button class="btn-sec" id="projScanBtn" type="button" style="flex:1; min-width:150px;">🔍 Scan Photos → Merge Files</button>
+            <button class="btn-primary" id="projSolveBtn" type="button" style="flex:1; min-width:150px;">🤖 Solve / Complete Project</button>
+          </div>
+          <div class="arena-progress-wrap" id="projProgressWrap">
+            <div class="arena-progress-track">
+              <div class="arena-progress-fill" id="projProgressFill"></div>
+            </div>
+          </div>
+          <div id="projStatus" style="font-size:12px; color:var(--muted);">Ready! IDE screenshots Ctrl+V karo → "🔍 Scan Photos" se sab files ban jayengi aur same file ke parts merge honge.</div>
+        </div>
+
+        <div class="section-box">
+          <div class="section-title">
+            <span>2. Select AIs to Build / Fix Files</span>
+            <span style="font-size:11px; text-transform:none;">Multi-File Mode</span>
+          </div>
+          <div class="model-grid" id="projModelSelector"></div>
+        </div>
+
+        <div class="section-box">
+          <div class="section-title">
+            <span>3. Detected Project Files (<span id="projFileCount">0</span>)</span>
+            <div style="display:flex; gap:5px; flex-wrap:wrap;">
+              <button class="btn-sec btn-sm" id="projAddFileBtn" type="button" style="padding:2px 7px; font-size:11px;">+ File</button>
+              <button class="btn-green btn-sm" id="projExportDiskBtn" type="button" style="padding:2px 7px; font-size:11px;" title="PC ke kisi folder me real files save karo">📂 Save to Folder</button>
+              <button class="btn-red btn-sm" id="projClearProjBtn" type="button" style="padding:2px 7px; font-size:11px;">🧹 Reset</button>
+            </div>
+          </div>
+          <div class="file-tree" id="projFileTree"></div>
+        </div>
+      </aside>
+
+      <!-- Right Pane: Active File Content Editor + Multi-AI Multi-File Solutions -->
+      <section class="right-pane">
+        <div class="section-box" id="projActiveEditorBox">
+          <div class="section-title" style="flex-wrap:wrap;">
+            <span id="projActiveFilePath" class="mono" style="text-transform:none; color:#93c5fd; font-size:13px;">📄 Koi file select karo ya screenshot scan karo</span>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button class="btn-primary btn-sm" id="projFixOneBtn" type="button" disabled>🤖 Fill/Fix This File</button>
+              <button class="btn-green btn-sm" id="projSendFileBtn" type="button" disabled>⌨️ Send File to Keyboard (ON)</button>
+              <button class="btn-sec btn-sm" id="projCopyFileBtn" type="button" disabled>📋 Copy File</button>
+            </div>
+          </div>
+          <textarea id="projFileContent" class="mono" style="min-height:220px; resize:vertical; font-size:12px; line-height:1.45;" placeholder="// Screenshot scan karne par detected file ka content yahan dikhega (editable)..."></textarea>
+        </div>
+
+        <div class="cards-grid" id="projCardsGrid">
+          <div class="section-box" style="grid-column: 1 / -1; text-align:center; padding:34px 20px; color:var(--muted);">
+            <div style="font-size:28px; margin-bottom:8px;">🗂️🤖💻</div>
+            <div style="font-size:15px; font-weight:600; color:var(--text);">AI Assistant Coding Round — Multi-File Extractor &amp; Solver</div>
+            <div style="font-size:13px; margin-top:6px;">Left me IDE ke 1 ya multiple screenshots Ctrl+V karo ➔ "🔍 Scan Photos" sidebar ke saare files exact path par bana dega aur same file ke scrolled parts merge kar dega ➔ "🤖 Solve Project" missing/incomplete code likh dega!</div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </section>
+
+  <!-- VIEW 4: REMOTE KEYBOARD AUTOTYPER -->
   <section class="view" id="remoteView">
     <div class="remote-wrap">
       <div class="section-box">
@@ -948,9 +1087,11 @@
     // =========================================================================
     const tabArenaBtn = document.getElementById('tabArenaBtn');
     const tabSurveyBtn = document.getElementById('tabSurveyBtn');
+    const tabProjectBtn = document.getElementById('tabProjectBtn');
     const tabRemoteBtn = document.getElementById('tabRemoteBtn');
     const arenaView = document.getElementById('arenaView');
     const surveyView = document.getElementById('surveyView');
+    const projectView = document.getElementById('projectView');
     const remoteView = document.getElementById('remoteView');
     const setupModal = document.getElementById('setupModal');
 
@@ -958,6 +1099,7 @@
       const views = {
         arena: [tabArenaBtn, arenaView],
         survey: [tabSurveyBtn, surveyView],
+        project: [tabProjectBtn, projectView],
         remote: [tabRemoteBtn, remoteView]
       };
       for (const [k, [btn, el]] of Object.entries(views)) {
@@ -968,6 +1110,7 @@
     }
     tabArenaBtn.addEventListener('click', () => switchTab('arena'));
     tabSurveyBtn.addEventListener('click', () => switchTab('survey'));
+    tabProjectBtn.addEventListener('click', () => switchTab('project'));
     tabRemoteBtn.addEventListener('click', () => switchTab('remote'));
 
     document.getElementById('openSetupBtn').addEventListener('click', () => {
@@ -1598,6 +1741,9 @@
         e.preventDefault();
         const target = document.activeElement === surveyContextBox ? 'context' : 'question';
         await addSurveyImageFiles(imgFiles, target);
+      } else if (projectView.classList.contains('active')) {
+        e.preventDefault();
+        await addProjectImageFiles(imgFiles);
       }
     });
 
@@ -3274,6 +3420,641 @@ Respond ONLY with valid JSON:
     renderSurveyHistory();
 
     // =========================================================================
+    // AI ASSISTANT CODING ROUND (MULTI-FILE IDE WORKSPACE + MERGE)
+    // =========================================================================
+    const PROJ_STORE = {
+      files: 'arena_proj_files',
+      task: 'arena_proj_task',
+      active: 'arena_proj_active'
+    };
+
+    const projImgDropzone = document.getElementById('projImgDropzone');
+    const projImgThumbs = document.getElementById('projImgThumbs');
+    const projImageInput = document.getElementById('projImageInput');
+    const projClearImgsBtn = document.getElementById('projClearImgsBtn');
+    const projTaskBox = document.getElementById('projTaskBox');
+    const projProgressWrap = document.getElementById('projProgressWrap');
+    const projProgressFill = document.getElementById('projProgressFill');
+    const projStatus = document.getElementById('projStatus');
+    const projModelSelector = document.getElementById('projModelSelector');
+    const projFileTree = document.getElementById('projFileTree');
+    const projFileCount = document.getElementById('projFileCount');
+    const projActiveFilePath = document.getElementById('projActiveFilePath');
+    const projFileContent = document.getElementById('projFileContent');
+    const projFixOneBtn = document.getElementById('projFixOneBtn');
+    const projSendFileBtn = document.getElementById('projSendFileBtn');
+    const projCopyFileBtn = document.getElementById('projCopyFileBtn');
+    const projCardsGrid = document.getElementById('projCardsGrid');
+
+    document.querySelectorAll('#modelSelector .model-chip').forEach(chip => {
+      projModelSelector.appendChild(chip.cloneNode(true));
+    });
+
+    let projPastedImages = [];
+    let projFiles = []; // [{ path, content, source: 'ocr'|'tree'|'ai' }]
+    let projActivePath = '';
+    let projResults = new Map();
+
+    function normalizeProjectPath(p) {
+      return String(p || '').replace(/\\/g, '/').replace(/^\.\//, '').replace(/^\/+/, '').trim();
+    }
+
+    function isIgnoredBuildJunk(p) {
+      return /(?:^|\/)_?build\/CMakeFiles\//i.test(p) || /(?:^|\/)(?:CMakeCache\.txt|cmake_install\.cmake|Makefile)$/i.test(p);
+    }
+
+    function setProjProgress(pct, msg) {
+      if (typeof msg === 'string') projStatus.textContent = msg;
+      if (pct === null || pct === undefined) {
+        projProgressWrap.classList.remove('active');
+        projProgressFill.style.width = '0%';
+      } else {
+        projProgressWrap.classList.add('active');
+        projProgressFill.style.width = `${Math.max(4, Math.min(100, pct))}%`;
+      }
+    }
+
+    function loadProjectStorage() {
+      try {
+        const f = localStorage.getItem(PROJ_STORE.files);
+        if (f) {
+          const parsed = JSON.parse(f);
+          if (Array.isArray(parsed)) projFiles = parsed;
+        }
+      } catch {}
+      const t = localStorage.getItem(PROJ_STORE.task);
+      if (t) projTaskBox.value = t;
+      projActivePath = localStorage.getItem(PROJ_STORE.active) || (projFiles[0]?.path || '');
+    }
+
+    function saveProjectStorage() {
+      localStorage.setItem(PROJ_STORE.files, JSON.stringify(projFiles));
+      localStorage.setItem(PROJ_STORE.task, projTaskBox.value || '');
+      localStorage.setItem(PROJ_STORE.active, projActivePath || '');
+      if (typeof scheduleBridgeModeSync === 'function') scheduleBridgeModeSync();
+    }
+
+    projTaskBox.addEventListener('input', saveProjectStorage);
+
+    function renderProjectImageThumbs() {
+      const hasImgs = projPastedImages.length > 0;
+      projImgThumbs.style.display = hasImgs ? 'flex' : 'none';
+      projClearImgsBtn.style.display = hasImgs ? 'inline-block' : 'none';
+      projImgThumbs.innerHTML = '';
+      projPastedImages.forEach((im, idx) => {
+        const wrap = document.createElement('div');
+        wrap.className = 'img-thumb';
+        wrap.innerHTML = `
+          <img src="${im.dataUrl}" alt="IDE screenshot ${idx + 1}" />
+          <button class="img-del" type="button" data-pimg-del="${idx}">✕</button>
+        `;
+        projImgThumbs.appendChild(wrap);
+      });
+      projImgThumbs.querySelectorAll('button[data-pimg-del]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          projPastedImages.splice(Number(btn.dataset.pimgDel), 1);
+          renderProjectImageThumbs();
+        });
+      });
+    }
+
+    async function addProjectImageFiles(files) {
+      const imgs = Array.from(files || []).filter(f => f && ((f.type && f.type.startsWith('image/')) || f.type === ''));
+      if (imgs.length === 0) return false;
+      setProjProgress(15, `📸 Attaching ${imgs.length} IDE screenshot(s)...`);
+      let added = 0;
+      for (const f of imgs) {
+        try {
+          projPastedImages.push(await compressImageFile(f));
+          added++;
+        } catch {}
+      }
+      if (added === 0) {
+        setProjProgress(null, '❌ Clipboard data valid image nahi thi.');
+        return false;
+      }
+      renderProjectImageThumbs();
+      setProjProgress(null, `📸 ${projPastedImages.length} screenshot(s) ready! Aur paste karo ya "🔍 Scan Photos → Merge Files" dabao.`);
+      return true;
+    }
+
+    document.getElementById('projUploadImgBtn').addEventListener('click', () => projImageInput.click());
+    projImageInput.addEventListener('change', async (e) => {
+      await addProjectImageFiles(e.target.files);
+      projImageInput.value = '';
+    });
+    projClearImgsBtn.addEventListener('click', () => {
+      projPastedImages = [];
+      renderProjectImageThumbs();
+    });
+
+    const projScanSection = document.getElementById('projScanSectionBox');
+    projScanSection.addEventListener('dragover', (e) => { e.preventDefault(); projImgDropzone.classList.add('dragover'); });
+    projScanSection.addEventListener('dragleave', () => projImgDropzone.classList.remove('dragover'));
+    projScanSection.addEventListener('drop', async (e) => {
+      e.preventDefault();
+      projImgDropzone.classList.remove('dragover');
+      await addProjectImageFiles(e.dataTransfer?.files);
+    });
+
+    function selectProjectFile(path) {
+      projActivePath = path;
+      const f = projFiles.find(x => x.path === path);
+      if (!f) {
+        projActiveFilePath.textContent = '📄 Koi file select karo ya screenshot scan karo';
+        projFileContent.value = '';
+        projFixOneBtn.disabled = true;
+        projSendFileBtn.disabled = true;
+        projCopyFileBtn.disabled = true;
+      } else {
+        projActiveFilePath.textContent = `📄 ${f.path}`;
+        projFileContent.value = f.content || '';
+        projFixOneBtn.disabled = false;
+        projSendFileBtn.disabled = !(f.content && f.content.trim());
+        projCopyFileBtn.disabled = !(f.content && f.content.trim());
+      }
+      saveProjectStorage();
+      renderProjectTree();
+    }
+
+    projFileContent.addEventListener('input', () => {
+      if (!projActivePath) return;
+      const f = projFiles.find(x => x.path === projActivePath);
+      if (f) {
+        f.content = projFileContent.value;
+        projSendFileBtn.disabled = !f.content.trim();
+        projCopyFileBtn.disabled = !f.content.trim();
+        saveProjectStorage();
+      }
+    });
+
+    function renderProjectTree() {
+      projFileCount.textContent = String(projFiles.length);
+      projFileTree.innerHTML = '';
+      if (projFiles.length === 0) {
+        projFileTree.innerHTML = '<div style="font-size:11px; color:var(--muted);">Abhi koi file nahi hai. IDE screenshot scan karo ya "+ File" dabao.</div>';
+        return;
+      }
+      projFiles.forEach((f, idx) => {
+        const row = document.createElement('div');
+        row.className = `file-row ${f.path === projActivePath ? 'active' : ''}`;
+        const badgeCls = f.source === 'ai' ? 'ai' : (f.content && f.content.trim() ? 'ocr' : 'tree');
+        const badgeTxt = f.source === 'ai' ? '🤖 AI' : (f.content && f.content.trim() ? '✅ OCR' : '📄 Tree');
+        row.innerHTML = `
+          <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1;" title="${escHtml(f.path)}">${escHtml(f.path)}</span>
+          <span class="file-badge ${badgeCls}">${badgeTxt}</span>
+          <button class="btn-red btn-sm" type="button" data-pdel="${idx}" style="padding:1px 5px; font-size:10px;">✕</button>
+        `;
+        row.addEventListener('click', (e) => {
+          if (e.target.closest('button[data-pdel]')) return;
+          selectProjectFile(f.path);
+        });
+        projFileTree.appendChild(row);
+      });
+      projFileTree.querySelectorAll('button[data-pdel]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const i = Number(btn.dataset.pdel);
+          const removed = projFiles.splice(i, 1)[0];
+          if (removed && removed.path === projActivePath) {
+            projActivePath = projFiles[0]?.path || '';
+          }
+          selectProjectFile(projActivePath);
+        });
+      });
+    }
+
+    function mergeProjectFilesFromScan(extractedFiles, taskSummary) {
+      if (taskSummary && String(taskSummary).trim()) {
+        const ts = String(taskSummary).trim();
+        const cur = projTaskBox.value.trim();
+        if (!cur) projTaskBox.value = ts;
+        else if (!cur.includes(ts)) projTaskBox.value = `${cur}\n\n${ts}`;
+      }
+      let firstUpdatedPath = '';
+      let createdCount = 0;
+      let updatedCount = 0;
+
+      (extractedFiles || []).forEach(item => {
+        const p = normalizeProjectPath(item.path);
+        if (!p || isIgnoredBuildJunk(p)) return;
+        const hasVis = Boolean(item.has_visible_content && item.content && String(item.content).trim());
+        const content = hasVis ? String(item.content).replace(/\r\n/g, '\n') : '';
+
+        let existing = projFiles.find(x => x.path === p);
+        if (!existing && !p.includes('/')) {
+          existing = projFiles.find(x => x.path.split('/').pop() === p);
+        }
+        if (!existing && p.includes('/')) {
+          const base = p.split('/').pop();
+          const bare = projFiles.find(x => x.path === base);
+          if (bare) {
+            bare.path = p;
+            existing = bare;
+          }
+        }
+
+        if (existing) {
+          if (hasVis) {
+            existing.content = content;
+            existing.source = 'ocr';
+            updatedCount++;
+            if (!firstUpdatedPath) firstUpdatedPath = existing.path;
+          }
+        } else {
+          projFiles.push({
+            path: p,
+            content,
+            source: hasVis ? 'ocr' : 'tree'
+          });
+          createdCount++;
+          if (hasVis && !firstUpdatedPath) firstUpdatedPath = p;
+        }
+      });
+
+      if (firstUpdatedPath) selectProjectFile(firstUpdatedPath);
+      else selectProjectFile(projActivePath || projFiles[0]?.path || '');
+      return { createdCount, updatedCount };
+    }
+
+    async function scanProjectScreenshots() {
+      if (projPastedImages.length === 0) {
+        setProjProgress(null, '⚠️ Pehle kam se kam 1 IDE screenshot Ctrl+V ya Upload karo!');
+        return;
+      }
+      const btn = document.getElementById('projScanBtn');
+      btn.disabled = true;
+      setProjProgress(30, `👁️ Scanning ${projPastedImages.length} IDE screenshot(s) — detecting files & merging content...`);
+
+      const existingDesc = projFiles.length > 0
+        ? projFiles.map(f => `FILE: ${f.path}\n${f.content ? 'CURRENT CONTENT:\n' + f.content.slice(0, 4500) : '(Empty stub in tree)'}`).join('\n---\n')
+        : 'None yet';
+
+      const prompt = `You are an expert IDE screenshot & code analyzer.
+Analyze ALL ${projPastedImages.length} screenshot(s) carefully in order (Image 1 to Image ${projPastedImages.length}).
+
+EXISTING WORKSPACE FILES (DO NOT discard existing content unless merging new scrolled lines of that same file):
+${existingDesc}
+
+STRICT EXTRACTION & MULTI-IMAGE MERGE RULES:
+1. FILE TREE / SIDEBAR: Inspect the left explorer sidebar ("FILES") and open editor tabs. Extract EVERY source/project/config file with its exact folder path (e.g. "src/include/person.hpp", "src/person.cpp", "src/main.cpp", "test/CMakeLists.txt", "test/person.cpp", "test/person.json", "CMakeLists.txt", "input.json", "PROJECT_FILES_INSTRUCTIONS.md"). Skip generated CMake cache internals inside "_build/CMakeFiles/" or compiled binaries like "bin/person".
+2. EXACT FILE MATCHING & PARTIAL SCROLL MERGING:
+   - Identify which file each screenshot's editor is showing (from active tab name + highlighted tree item), mapping bare tab names like "person.hpp" to their full tree path like "src/include/person.hpp".
+   - If multiple screenshots (and/or EXISTING WORKSPACE FILES) show DIFFERENT scrolled parts of the SAME file (e.g., lines 1-35 in Image 1 and lines 28-65 in Image 2), MERGE them cleanly in line order without duplicating overlapping lines!
+   - Copy visible code verbatim (exact indentation, includes, class/method signatures, TODOs). DO NOT invent code for files whose editor isn't shown yet — set "has_visible_content": false and "content": "" for files seen only in the file tree!
+3. TASK / INSTRUCTIONS: If instructions, terminal output, or errors are visible, summarize them under "task_summary".
+
+Respond ONLY with valid JSON:
+{
+  "task_summary": "Visible task instructions or compiler errors, else empty string",
+  "files": [
+    {
+      "path": "src/include/person.hpp",
+      "has_visible_content": true,
+      "content": "Exact merged content of this file, or empty string if only in sidebar tree"
+    }
+  ]
+}`;
+
+      try {
+        const res = await runVisionPrompt(prompt, projPastedImages);
+        const parsed = parseJsonSafe(res.text);
+        const stats = mergeProjectFilesFromScan(parsed.files || [], parsed.task_summary || '');
+        projPastedImages = [];
+        renderProjectImageThumbs();
+        setProjProgress(100, `✅ Scanned! ${projFiles.length} total files (${stats.createdCount} new, ${stats.updatedCount} updated). Aur screenshots paste karo ya "🤖 Solve Project" dabao!`);
+        setTimeout(() => setProjProgress(null), 2200);
+      } catch (err) {
+        setProjProgress(null, `❌ Scan failed: ${err.message}`);
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    document.getElementById('projScanBtn').addEventListener('click', scanProjectScreenshots);
+
+    document.getElementById('projAddFileBtn').addEventListener('click', () => {
+      const p = prompt('New file path (e.g. src/person.cpp):');
+      const clean = normalizeProjectPath(p);
+      if (!clean) return;
+      if (!projFiles.find(x => x.path === clean)) {
+        projFiles.push({ path: clean, content: '', source: 'tree' });
+      }
+      selectProjectFile(clean);
+    });
+
+    document.getElementById('projClearProjBtn').addEventListener('click', () => {
+      if (!confirm('Clear all detected project files and task?')) return;
+      projFiles = [];
+      projActivePath = '';
+      projTaskBox.value = '';
+      projResults.clear();
+      saveProjectStorage();
+      selectProjectFile('');
+      renderProjectCards();
+      setProjProgress(null, '🧹 Project workspace reset.');
+    });
+
+    document.getElementById('projCopyFileBtn').addEventListener('click', async () => {
+      if (!projFileContent.value) return;
+      await navigator.clipboard.writeText(projFileContent.value).catch(() => {});
+      const b = document.getElementById('projCopyFileBtn');
+      b.textContent = '✅ Copied';
+      setTimeout(() => { b.textContent = '📋 Copy File'; }, 1200);
+    });
+
+    document.getElementById('projSendFileBtn').addEventListener('click', () => {
+      if (projFileContent.value.trim()) pushKeyboardState(true, projFileContent.value);
+    });
+
+    document.getElementById('projExportDiskBtn').addEventListener('click', async () => {
+      if (projFiles.length === 0) {
+        setProjProgress(null, '⚠️ Export karne ke liye pehle files scan karo!');
+        return;
+      }
+      if (window.showDirectoryPicker) {
+        try {
+          const rootHandle = await window.showDirectoryPicker({ mode: 'readwrite' });
+          for (const f of projFiles) {
+            const parts = normalizeProjectPath(f.path).split('/').filter(Boolean);
+            if (!parts.length) continue;
+            let dir = rootHandle;
+            for (let i = 0; i < parts.length - 1; i++) {
+              dir = await dir.getDirectoryHandle(parts[i], { create: true });
+            }
+            const fileHandle = await dir.getFileHandle(parts[parts.length - 1], { create: true });
+            const writable = await fileHandle.createWritable();
+            await writable.write(f.content || '');
+            await writable.close();
+          }
+          setProjProgress(null, `📂 ${projFiles.length} real files & folders aapke chosen PC folder me save ho gayi!`);
+          return;
+        } catch (err) {
+          if (err.name === 'AbortError') return;
+        }
+      }
+      const blob = new Blob([JSON.stringify({ task: projTaskBox.value, files: projFiles }, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'coding-round-project.json';
+      a.click();
+      setProjProgress(null, '💾 Downloaded coding-round-project.json');
+    });
+
+    function buildProjectSolvePrompt(onlyPath = '') {
+      const filesSnapshot = projFiles.map(f => {
+        const body = (f.content && f.content.trim()) ? f.content : '// (EMPTY / NEEDS IMPLEMENTATION OR ONLY IN TREE)';
+        return `=== FILE: ${f.path} ===\n${body}`;
+      }).join('\n\n');
+
+      const focusNote = onlyPath
+        ? `FOCUS TARGET: Complete / fix specifically the file "${onlyPath}" while staying 100% compatible with all headers, CMakeLists, tests, and other files above.`
+        : `TASK: Analyze ALL project files above. Complete any empty/incomplete source files (e.g. .cpp/.hpp/main) and fix any bugs so the whole project builds and passes tests cleanly.`;
+
+      return `You are a Principal Software Engineer & Competitive Programmer solving a multi-file AI Assistant Coding Round project.
+
+TASK / INSTRUCTIONS / ERRORS:
+${projTaskBox.value.trim() || 'Infer requirements from headers, instructions files, tests, and existing code.'}
+
+PROJECT WORKSPACE FILES:
+${filesSnapshot}
+
+${focusNote}
+
+STRICT RULES:
+1. Preserve EXACT file paths, class names, method signatures, header guards, and JSON/CMake schemas shown in the project files!
+2. Return ONLY the files you created, completed, or modified (full complete contents for each modified file — NO placeholders like "// rest of code").
+3. Respond ONLY with valid JSON:
+{
+  "summary": "2-3 line overview of what you implemented/fixed across the files",
+  "files": [
+    { "path": "src/person.cpp", "content": "Complete file contents" }
+  ]
+}`;
+    }
+
+    function parseProjectSolveResponse(rawText) {
+      try {
+        const j = parseJsonSafe(rawText);
+        if (Array.isArray(j.files) && j.files.length > 0) {
+          return {
+            summary: String(j.summary || '').trim(),
+            files: j.files
+              .map(f => ({ path: normalizeProjectPath(f.path), content: String(f.content || '').replace(/\r\n/g, '\n') }))
+              .filter(f => f.path && f.content.trim())
+          };
+        }
+      } catch {}
+      const code = extractCodeBlock(rawText);
+      const fallbackPath = projActivePath || projFiles[0]?.path || 'solution.cpp';
+      return {
+        summary: 'Generated code response.',
+        files: code ? [{ path: fallbackPath, content: code }] : []
+      };
+    }
+
+    function applyAiProjectFiles(filesList) {
+      if (!Array.isArray(filesList) || filesList.length === 0) return;
+      let firstPath = '';
+      filesList.forEach(item => {
+        const p = normalizeProjectPath(item.path);
+        if (!p) return;
+        const existing = projFiles.find(x => x.path === p);
+        if (existing) {
+          existing.content = item.content;
+          existing.source = 'ai';
+        } else {
+          projFiles.push({ path: p, content: item.content, source: 'ai' });
+        }
+        if (!firstPath) firstPath = p;
+      });
+      selectProjectFile(firstPath || projActivePath);
+      setProjProgress(null, `📥 Applied ${filesList.length} AI file(s) into Project Explorer!`);
+    }
+
+    function renderProjectCards() {
+      const entries = Array.from(projResults.values());
+      projCardsGrid.innerHTML = '';
+      if (entries.length === 0) {
+        projCardsGrid.innerHTML = `
+          <div class="section-box" style="grid-column: 1 / -1; text-align:center; padding:34px 20px; color:var(--muted);">
+            <div style="font-size:28px; margin-bottom:8px;">🗂️🤖💻</div>
+            <div style="font-size:15px; font-weight:600; color:var(--text);">AI Assistant Coding Round — Multi-File Extractor &amp; Solver</div>
+            <div style="font-size:13px; margin-top:6px;">Left me IDE ke screenshots Ctrl+V karo ➔ "🔍 Scan Photos" se files banao/merge karo ➔ "🤖 Solve Project" se complete multi-file code paao!</div>
+          </div>`;
+        return;
+      }
+
+      entries.forEach(entry => {
+        const card = document.createElement('div');
+        card.className = 'ai-card';
+        const files = entry.files || [];
+        if (files.length > 0 && (!entry.activeTab || !files.some(f => f.path === entry.activeTab))) {
+          entry.activeTab = files[0].path;
+        }
+        const activeFile = files.find(f => f.path === entry.activeTab) || files[0] || null;
+        const badgeHtml = entry.error
+          ? '<span class="score-badge low">❌ Failed</span>'
+          : files.length > 0
+            ? `<span class="score-badge high">✅ ${files.length} file(s)</span>`
+            : `<span class="score-badge">${escHtml(entry.statusText || '⏳ Solving...')}</span>`;
+
+        const tabsHtml = files.length > 0
+          ? `<div class="file-tabs">${files.map(f => `<button type="button" class="file-tab ${f.path === entry.activeTab ? 'active' : ''}" data-ptab="${entry.id}" data-ppath="${escHtml(f.path)}">${escHtml(f.path)}</button>`).join('')}</div>`
+          : '';
+
+        const bodyHtml = entry.error
+          ? `<div style="padding:10px; background:rgba(239,68,68,0.12); border-radius:8px; font-size:12px; color:#fca5a5;">${escHtml(entry.error)}</div>`
+          : activeFile
+            ? `
+              ${entry.summary ? `<div style="font-size:12px; color:var(--muted);">${escHtml(entry.summary)}</div>` : ''}
+              ${tabsHtml}
+              <pre class="code-view">${escHtml(activeFile.content)}</pre>
+            `
+            : `<pre class="code-view">// Analyzing project files...</pre>`;
+
+        card.innerHTML = `
+          <div class="ai-card-head">
+            <div class="ai-name">
+              <span>${escHtml(entry.name)}</span>
+              <span style="font-size:10px; color:var(--muted); font-weight:500;">(${escHtml(entry.modelUsed || entry.badge)})</span>
+            </div>
+            ${badgeHtml}
+          </div>
+          ${bodyHtml}
+          <div class="card-actions">
+            <button class="btn-primary btn-sm" data-papply="${entry.id}" ${files.length ? '' : 'disabled'}>📥 Apply All to Explorer</button>
+            <button class="btn-green btn-sm" data-psend="${entry.id}" ${activeFile ? '' : 'disabled'}>⌨️ Send Tab to Keyboard (ON)</button>
+            <button class="btn-sec btn-sm" data-pcopy="${entry.id}" ${activeFile ? '' : 'disabled'}>📋 Copy Tab</button>
+            <button class="btn-rethink btn-sm" data-prethink="${entry.id}" ${files.length ? '' : 'disabled'}>🔄 Rethink</button>
+          </div>
+        `;
+        projCardsGrid.appendChild(card);
+      });
+
+      projCardsGrid.querySelectorAll('button[data-ptab]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const e = projResults.get(btn.dataset.ptab);
+          if (e) { e.activeTab = btn.dataset.ppath; renderProjectCards(); }
+        });
+      });
+      projCardsGrid.querySelectorAll('button[data-papply]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const e = projResults.get(btn.dataset.papply);
+          if (e && e.files) applyAiProjectFiles(e.files);
+        });
+      });
+      projCardsGrid.querySelectorAll('button[data-psend]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const e = projResults.get(btn.dataset.psend);
+          const f = e?.files?.find(x => x.path === e.activeTab);
+          if (f?.content) pushKeyboardState(true, f.content);
+        });
+      });
+      projCardsGrid.querySelectorAll('button[data-pcopy]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const e = projResults.get(btn.dataset.pcopy);
+          const f = e?.files?.find(x => x.path === e.activeTab);
+          if (f?.content) {
+            await navigator.clipboard.writeText(f.content).catch(() => {});
+            btn.textContent = '✅ Copied';
+            setTimeout(() => { btn.textContent = '📋 Copy Tab'; }, 1200);
+          }
+        });
+      });
+      projCardsGrid.querySelectorAll('button[data-prethink]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const e = projResults.get(btn.dataset.prethink);
+          if (!e) return;
+          e.statusText = '🔄 Rethinking...';
+          renderProjectCards();
+          setProjProgress(50, `🔄 ${e.name} is reviewing project files & edge cases...`);
+          try {
+            const prevDump = (e.files || []).map(f => `=== ${f.path} ===\n${f.content}`).join('\n\n');
+            const p = `${buildProjectSolvePrompt()}\n\nYOUR PREVIOUS OUTPUT:\n${prevDump}\n\nReview carefully for missing includes, edge cases, CMake/JSON parsing bugs, or memory issues, and return improved JSON files.`;
+            const out = await AI_DEFS[e.id].run(p);
+            const parsed = parseProjectSolveResponse(out.text);
+            e.summary = parsed.summary;
+            e.files = parsed.files;
+            e.error = '';
+            e.statusText = '✅ Done';
+          } catch (err) {
+            e.error = err.message;
+          }
+          setProjProgress(null);
+          renderProjectCards();
+        });
+      });
+    }
+
+    async function runProjectSolveAll(onlyPath = '') {
+      if (projPastedImages.length > 0) {
+        await scanProjectScreenshots();
+      }
+      if (projFiles.length === 0 && !projTaskBox.value.trim()) {
+        setProjProgress(null, '⚠️ Pehle IDE screenshots scan karo ya project files add karo!');
+        return;
+      }
+      const selectedIds = Array.from(document.querySelectorAll('#projModelSelector input:checked')).map(i => i.value);
+      if (selectedIds.length === 0) {
+        setProjProgress(null, '⚠️ Kam se kam 1 AI select karo!');
+        return;
+      }
+
+      const btn = document.getElementById('projSolveBtn');
+      btn.disabled = true;
+      projResults.clear();
+
+      for (const id of selectedIds) {
+        const def = AI_DEFS[id];
+        projResults.set(id, {
+          id,
+          name: def.name,
+          badge: def.badge,
+          statusText: '⏳ Solving...',
+          summary: '',
+          files: [],
+          activeTab: '',
+          error: ''
+        });
+      }
+      renderProjectCards();
+      setProjProgress(30, `🚀 Generating project files across ${selectedIds.length} AIs...`);
+
+      const prompt = buildProjectSolvePrompt(onlyPath);
+      let completed = 0;
+      await Promise.allSettled(selectedIds.map(async (id) => {
+        const entry = projResults.get(id);
+        try {
+          const out = await AI_DEFS[id].run(prompt);
+          entry.modelUsed = out.modelUsed;
+          const parsed = parseProjectSolveResponse(out.text);
+          entry.summary = parsed.summary;
+          entry.files = parsed.files;
+          entry.statusText = '✅ Done';
+        } catch (err) {
+          entry.error = err.message;
+        }
+        completed++;
+        setProjProgress(30 + Math.round((completed / selectedIds.length) * 70), `⚡ Project Progress: ${completed}/${selectedIds.length} AIs ready...`);
+        renderProjectCards();
+      }));
+
+      btn.disabled = false;
+      setProjProgress(100, `✅ Complete! ${selectedIds.length} AI solutions ready — tabs check karke "📥 Apply All" ya "⌨️ Send to Keyboard" dabao.`);
+      setTimeout(() => setProjProgress(null), 2200);
+    }
+
+    document.getElementById('projSolveBtn').addEventListener('click', () => runProjectSolveAll(''));
+    projFixOneBtn.addEventListener('click', () => {
+      if (projActivePath) runProjectSolveAll(projActivePath);
+    });
+
+    loadProjectStorage();
+    selectProjectFile(projActivePath);
+    renderProjectCards();
+
+    // =========================================================================
     // ACTIVE TELEGRAM MODE BRIDGE (Coding ON / Amazon Survey ON / OFF)
     // =========================================================================
     const TG_MODE_KEY = 'arena_tg_active_mode';
@@ -3281,9 +4062,10 @@ Respond ONLY with valid JSON:
     const tgModeOffBtn = document.getElementById('tgModeOffBtn');
     const tgModeCodingBtn = document.getElementById('tgModeCodingBtn');
     const tgModeSurveyBtn = document.getElementById('tgModeSurveyBtn');
+    const tgModeProjectBtn = document.getElementById('tgModeProjectBtn');
 
     let activeTgMode = localStorage.getItem(TG_MODE_KEY) || 'off';
-    if (!['off', 'coding', 'survey'].includes(activeTgMode)) activeTgMode = 'off';
+    if (!['off', 'coding', 'survey', 'project'].includes(activeTgMode)) activeTgMode = 'off';
     let lastHandledTgBatchId = localStorage.getItem(TG_BATCH_KEY) || '';
     let bridgeGistEtag = '';
     let bridgePollTimer = null;
@@ -3293,6 +4075,7 @@ Respond ONLY with valid JSON:
       tgModeOffBtn.classList.toggle('active', activeTgMode === 'off');
       tgModeCodingBtn.classList.toggle('active', activeTgMode === 'coding');
       tgModeSurveyBtn.classList.toggle('active', activeTgMode === 'survey');
+      tgModeProjectBtn.classList.toggle('active', activeTgMode === 'project');
     }
 
     async function syncActiveTgMode() {
@@ -3318,6 +4101,7 @@ Respond ONLY with valid JSON:
                   surveyResetAt: localStorage.getItem('arena_survey_reset_at') || '',
                   surveyContext: (surveyContextBox.value || '').slice(0, 6000),
                   surveyHistory: surveyHistory.slice(-15).map(h => ({ q: h.question, pick: h.pick })),
+                  projectFiles: projFiles.slice(0, 25).map(f => ({ path: f.path, content: (f.content || '').slice(0, 2500) })),
                   updatedAt: new Date().toISOString()
                 })
               }
@@ -3347,9 +4131,13 @@ Respond ONLY with valid JSON:
       } else if (mode === 'survey') {
         switchTab('survey');
         surveyStatus.textContent = '📡 Telegram Mode: AMAZON SURVEY ON — Telegram par photo upload karne par memory ke sath auto-solve hoga!';
+      } else if (mode === 'project') {
+        switchTab('project');
+        projStatus.textContent = '📡 Telegram Mode: AI CODING ROUND ON — Telegram par IDE screenshots upload karne par files merge & extract hongi!';
       } else {
         arenaStatus.textContent = '📡 Telegram Mode: OFF (normal Telegram behavior).';
         surveyStatus.textContent = '📡 Telegram Mode: OFF.';
+        projStatus.textContent = '📡 Telegram Mode: OFF.';
       }
 
       if (!getKey('token') || !getKey('gist')) {
@@ -3412,6 +4200,15 @@ Respond ONLY with valid JSON:
         activeHistoryEntryId = null;
         setSurveyProgress(25, `📩 Telegram se Survey photo (${inc.photoCount || 1}) aayi — Memory ke sath solving...`);
         await runSurveySolveAll();
+        return;
+      }
+
+      if (inc.mode === 'project') {
+        switchTab('project');
+        const stats = mergeProjectFilesFromScan(inc.files || [], inc.task_summary || '');
+        const activeF = projFiles.find(x => x.path === projActivePath);
+        if (activeF?.content) navigator.clipboard?.writeText(activeF.content).catch(() => {});
+        setProjProgress(null, `📩 Telegram se ${inc.photoCount || 1} IDE photo(s) aayi — ${stats.createdCount} new, ${stats.updatedCount} updated! "🤖 Solve Project" dabao.`);
       }
     }
 
@@ -3462,6 +4259,7 @@ Respond ONLY with valid JSON:
     tgModeOffBtn.addEventListener('click', () => setActiveTgMode('off'));
     tgModeCodingBtn.addEventListener('click', () => setActiveTgMode('coding'));
     tgModeSurveyBtn.addEventListener('click', () => setActiveTgMode('survey'));
+    tgModeProjectBtn.addEventListener('click', () => setActiveTgMode('project'));
     [langCBtn, langCppBtn, langSelect, surveyModeSelect].forEach(el => {
       el.addEventListener('click', scheduleBridgeModeSync);
       el.addEventListener('change', scheduleBridgeModeSync);
