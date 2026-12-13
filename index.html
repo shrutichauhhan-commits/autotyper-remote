@@ -508,38 +508,142 @@
       color: #93c5fd;
     }
 
-    /* AI Coding Round (Multi-File Project Workspace) */
+    /* AI Coding Round (VS Code Style Nested Tree, Tabs & Line-Numbered Editor) */
     .file-tree {
       display: flex;
       flex-direction: column;
-      gap: 4px;
-      max-height: 250px;
+      gap: 1px;
+      max-height: 310px;
       overflow-y: auto;
-    }
-    .file-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 6px;
-      padding: 6px 8px;
-      border-radius: 7px;
       background: var(--code-bg);
       border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 4px;
+      user-select: none;
+    }
+    .tree-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 8px;
+      border-radius: 5px;
       cursor: pointer;
       font-size: 12px;
       font-family: "SF Mono", Consolas, monospace;
+      color: #cbd5e1;
+      border-left: 2px solid transparent;
     }
-    .file-row.active {
-      border-color: var(--accent);
-      background: rgba(59, 130, 246, 0.16);
+    .tree-row:hover { background: rgba(255, 255, 255, 0.05); }
+    .tree-row.active {
+      background: rgba(59, 130, 246, 0.2);
+      border-left-color: var(--accent);
       color: #fff;
+    }
+    .tree-row.folder { color: #e2e8f0; font-weight: 600; }
+    .tree-chev { width: 12px; text-align: center; font-size: 10px; color: var(--muted); flex-shrink: 0; }
+    .tree-icon {
+      min-width: 18px;
+      text-align: center;
+      font-size: 10px;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+    .tree-del {
+      margin-left: auto;
+      opacity: 0;
+      background: transparent;
+      color: #f87171;
+      border: none;
+      padding: 0 4px;
+      font-size: 11px;
+      cursor: pointer;
+    }
+    .tree-row:hover .tree-del, .tree-row.active .tree-del { opacity: 1; }
+    .vscode-tabs-bar {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      overflow-x: auto;
+      background: #080c13;
+      border: 1px solid var(--border);
+      border-bottom: none;
+      border-radius: 8px 8px 0 0;
+      padding: 4px 4px 0 4px;
+      min-height: 34px;
+    }
+    .vscode-tab {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-family: "SF Mono", Consolas, monospace;
+      background: #0d131f;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-bottom: none;
+      border-top: 2px solid transparent;
+      border-radius: 6px 6px 0 0;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .vscode-tab.active {
+      background: var(--code-bg);
+      color: #fff;
+      border-top-color: var(--accent);
+    }
+    .vscode-tab-close {
+      font-size: 11px;
+      color: var(--muted);
+      padding: 0 3px;
+      border-radius: 3px;
+    }
+    .vscode-tab-close:hover { background: rgba(255,255,255,0.12); color: #fff; }
+    .vscode-editor-wrap {
+      display: flex;
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 0 0 8px 8px;
+      overflow: hidden;
+      min-height: 240px;
+      max-height: 380px;
+    }
+    .vscode-gutter {
+      width: 44px;
+      padding: 10px 6px;
+      background: #070a10;
+      border-right: 1px solid var(--border);
+      color: #4b5563;
+      font-family: "SF Mono", Consolas, Monaco, monospace;
+      font-size: 12px;
+      line-height: 1.5;
+      text-align: right;
+      user-select: none;
+      overflow: hidden;
+      white-space: pre;
+      flex-shrink: 0;
+    }
+    .vscode-textarea {
+      flex: 1;
+      border: none !important;
+      border-radius: 0 !important;
+      background: transparent !important;
+      padding: 10px 12px;
+      font-family: "SF Mono", Consolas, Monaco, monospace;
+      font-size: 12px;
+      line-height: 1.5;
+      resize: none;
+      overflow: auto;
+      white-space: pre;
+      tab-size: 2;
     }
     .file-badge {
       font-size: 10px;
-      padding: 1px 6px;
+      padding: 1px 5px;
       border-radius: 4px;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
       font-weight: 700;
+      flex-shrink: 0;
     }
     .file-badge.ocr { background: rgba(34, 197, 94, 0.18); color: #4ade80; }
     .file-badge.tree { background: rgba(139, 155, 180, 0.16); color: var(--muted); }
@@ -966,18 +1070,22 @@
         </div>
       </aside>
 
-      <!-- Right Pane: Active File Content Editor + Multi-AI Multi-File Solutions -->
+      <!-- Right Pane: VS Code Style Tabs + Line-Numbered Editor + AI Solutions -->
       <section class="right-pane">
-        <div class="section-box" id="projActiveEditorBox">
-          <div class="section-title" style="flex-wrap:wrap;">
-            <span id="projActiveFilePath" class="mono" style="text-transform:none; color:#93c5fd; font-size:13px;">📄 Koi file select karo ya screenshot scan karo</span>
+        <div class="section-box" id="projActiveEditorBox" style="gap:0;">
+          <div class="section-title" style="flex-wrap:wrap; margin-bottom:8px;">
+            <span id="projActiveFilePath" class="mono" style="text-transform:none; color:#93c5fd; font-size:12px;">FILES &gt; Koi file select karo ya screenshot scan karo</span>
             <div style="display:flex; gap:6px; flex-wrap:wrap;">
               <button class="btn-primary btn-sm" id="projFixOneBtn" type="button" disabled>🤖 Fill/Fix This File</button>
               <button class="btn-green btn-sm" id="projSendFileBtn" type="button" disabled>⌨️ Send File to Keyboard (ON)</button>
               <button class="btn-sec btn-sm" id="projCopyFileBtn" type="button" disabled>📋 Copy File</button>
             </div>
           </div>
-          <textarea id="projFileContent" class="mono" style="min-height:220px; resize:vertical; font-size:12px; line-height:1.45;" placeholder="// Screenshot scan karne par detected file ka content yahan dikhega (editable)..."></textarea>
+          <div class="vscode-tabs-bar" id="projEditorTabs"></div>
+          <div class="vscode-editor-wrap">
+            <div class="vscode-gutter" id="projLineNums">1</div>
+            <textarea id="projFileContent" class="vscode-textarea" spellcheck="false" placeholder="// Left Explorer me kisi file pe click karo ya screenshot scan karo..."></textarea>
+          </div>
         </div>
 
         <div class="cards-grid" id="projCardsGrid">
@@ -3426,6 +3534,7 @@ Respond ONLY with valid JSON:
     // =========================================================================
     const PROJ_STORE = {
       files: 'arena_proj_files',
+      folders: 'arena_proj_folders',
       task: 'arena_proj_task',
       active: 'arena_proj_active'
     };
@@ -3442,6 +3551,8 @@ Respond ONLY with valid JSON:
     const projFileTree = document.getElementById('projFileTree');
     const projFileCount = document.getElementById('projFileCount');
     const projActiveFilePath = document.getElementById('projActiveFilePath');
+    const projEditorTabs = document.getElementById('projEditorTabs');
+    const projLineNums = document.getElementById('projLineNums');
     const projFileContent = document.getElementById('projFileContent');
     const projFixOneBtn = document.getElementById('projFixOneBtn');
     const projSendFileBtn = document.getElementById('projSendFileBtn');
@@ -3454,16 +3565,43 @@ Respond ONLY with valid JSON:
 
     let projPastedImages = [];
     let projFiles = []; // [{ path, content, source: 'ocr'|'tree'|'ai' }]
+    let projFolders = []; // ['_build/CMakeFiles', 'test/bin', ...]
+    let projCollapsedDirs = new Set();
+    let projOpenTabs = [];
     let projActivePath = '';
     let projResults = new Map();
 
     function normalizeProjectPath(p) {
-      return String(p || '').replace(/\\/g, '/').replace(/^\.\//, '').replace(/^\/+/, '').trim();
+      return String(p || '').replace(/\\/g, '/').replace(/^\.\//, '').replace(/^\/+/, '').replace(/\/+$/, '').trim();
     }
 
     function isIgnoredBuildJunk(p) {
-      return /(?:^|\/)_?build\/CMakeFiles\//i.test(p);
+      return !p;
     }
+
+    function getFileIconInfo(filename) {
+      const lower = String(filename || '').toLowerCase();
+      if (lower === 'cmakelists.txt' || lower.endsWith('.cmake')) return { txt: '▲', color: '#f87171' };
+      if (lower.endsWith('.hpp') || lower.endsWith('.h')) return { txt: 'H', color: '#c084fc' };
+      if (lower.endsWith('.cpp') || lower.endsWith('.cc') || lower.endsWith('.cxx')) return { txt: 'C+', color: '#38bdf8' };
+      if (lower.endsWith('.c')) return { txt: 'C', color: '#60a5fa' };
+      if (lower.endsWith('.json')) return { txt: '{}', color: '#facc15' };
+      if (lower.endsWith('.md')) return { txt: 'M↓', color: '#60a5fa' };
+      if (lower === '.gitignore') return { txt: 'git', color: '#fb923c' };
+      if (lower.endsWith('.py')) return { txt: 'Py', color: '#fde047' };
+      if (lower.endsWith('.js') || lower.endsWith('.ts')) return { txt: 'JS', color: '#facc15' };
+      if (lower === 'makefile' || lower === 'build') return { txt: '⚙', color: '#94a3b8' };
+      return { txt: '📄', color: '#94a3b8' };
+    }
+
+    function updateLineNumbers() {
+      const count = Math.max(1, (projFileContent.value || '').split('\n').length);
+      let nums = '';
+      for (let i = 1; i <= count; i++) nums += (i === 1 ? '' : '\n') + i;
+      projLineNums.textContent = nums;
+      projLineNums.scrollTop = projFileContent.scrollTop;
+    }
+    projFileContent.addEventListener('scroll', () => { projLineNums.scrollTop = projFileContent.scrollTop; });
 
     function setProjProgress(pct, msg) {
       if (typeof msg === 'string') projStatus.textContent = msg;
@@ -3483,14 +3621,23 @@ Respond ONLY with valid JSON:
           const parsed = JSON.parse(f);
           if (Array.isArray(parsed)) projFiles = parsed;
         }
+        const fld = localStorage.getItem(PROJ_STORE.folders);
+        if (fld) {
+          const parsedF = JSON.parse(fld);
+          if (Array.isArray(parsedF)) projFolders = parsedF;
+        }
       } catch {}
       const t = localStorage.getItem(PROJ_STORE.task);
       if (t) projTaskBox.value = t;
       projActivePath = localStorage.getItem(PROJ_STORE.active) || (projFiles[0]?.path || '');
+      if (projActivePath && projFiles.some(x => x.path === projActivePath)) {
+        projOpenTabs = [projActivePath];
+      }
     }
 
     function saveProjectStorage() {
       localStorage.setItem(PROJ_STORE.files, JSON.stringify(projFiles));
+      localStorage.setItem(PROJ_STORE.folders, JSON.stringify(projFolders));
       localStorage.setItem(PROJ_STORE.task, projTaskBox.value || '');
       localStorage.setItem(PROJ_STORE.active, projActivePath || '');
       if (typeof scheduleBridgeModeSync === 'function') scheduleBridgeModeSync();
@@ -3559,27 +3706,72 @@ Respond ONLY with valid JSON:
       await addProjectImageFiles(e.dataTransfer?.files);
     });
 
+    function renderEditorTabs() {
+      projEditorTabs.innerHTML = '';
+      projOpenTabs = projOpenTabs.filter(p => projFiles.some(x => x.path === p));
+      if (projActivePath && projFiles.some(x => x.path === projActivePath) && !projOpenTabs.includes(projActivePath)) {
+        projOpenTabs.push(projActivePath);
+      }
+      if (projOpenTabs.length === 0) {
+        projEditorTabs.innerHTML = '<span style="font-size:11px; color:var(--muted); padding:4px 8px;">No open tabs — click any file in Explorer</span>';
+        return;
+      }
+      projOpenTabs.forEach(p => {
+        const name = p.split('/').pop();
+        const ico = getFileIconInfo(name);
+        const tab = document.createElement('div');
+        tab.className = `vscode-tab ${p === projActivePath ? 'active' : ''}`;
+        tab.title = p;
+        tab.innerHTML = `
+          <span style="color:${ico.color}; font-weight:800; font-size:10px;">${ico.txt}</span>
+          <span>${escHtml(name)}</span>
+          <span class="vscode-tab-close" data-tclose="${escHtml(p)}">×</span>
+        `;
+        tab.addEventListener('click', (e) => {
+          if (e.target.closest('[data-tclose]')) return;
+          selectProjectFile(p);
+        });
+        projEditorTabs.appendChild(tab);
+      });
+      projEditorTabs.querySelectorAll('[data-tclose]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const cp = btn.dataset.tclose;
+          projOpenTabs = projOpenTabs.filter(x => x !== cp);
+          if (projActivePath === cp) {
+            selectProjectFile(projOpenTabs[projOpenTabs.length - 1] || '');
+          } else {
+            renderEditorTabs();
+          }
+        });
+      });
+    }
+
     function selectProjectFile(path) {
       projActivePath = path;
       const f = projFiles.find(x => x.path === path);
       if (!f) {
-        projActiveFilePath.textContent = '📄 Koi file select karo ya screenshot scan karo';
+        projActiveFilePath.textContent = 'FILES > Koi file select karo ya screenshot scan karo';
         projFileContent.value = '';
         projFixOneBtn.disabled = true;
         projSendFileBtn.disabled = true;
         projCopyFileBtn.disabled = true;
       } else {
-        projActiveFilePath.textContent = `📄 ${f.path}`;
+        if (!projOpenTabs.includes(f.path)) projOpenTabs.push(f.path);
+        projActiveFilePath.textContent = f.path.split('/').join(' > ');
         projFileContent.value = f.content || '';
         projFixOneBtn.disabled = false;
         projSendFileBtn.disabled = !(f.content && f.content.trim());
         projCopyFileBtn.disabled = !(f.content && f.content.trim());
       }
+      updateLineNumbers();
+      renderEditorTabs();
       saveProjectStorage();
       renderProjectTree();
     }
 
     projFileContent.addEventListener('input', () => {
+      updateLineNumbers();
       if (!projActivePath) return;
       const f = projFiles.find(x => x.path === projActivePath);
       if (f) {
@@ -3590,49 +3782,110 @@ Respond ONLY with valid JSON:
       }
     });
 
+    function buildNestedProjectTree() {
+      const root = { dirs: new Map(), files: [] };
+      const ensureDir = (dirPath) => {
+        const parts = normalizeProjectPath(dirPath).split('/').filter(Boolean);
+        let cur = root;
+        let acc = '';
+        for (const part of parts) {
+          acc = acc ? `${acc}/${part}` : part;
+          if (!cur.dirs.has(part)) cur.dirs.set(part, { name: part, path: acc, dirs: new Map(), files: [] });
+          cur = cur.dirs.get(part);
+        }
+        return cur;
+      };
+      projFolders.forEach(fp => { if (fp) ensureDir(fp); });
+      projFiles.forEach((f, idx) => {
+        const parts = normalizeProjectPath(f.path).split('/').filter(Boolean);
+        if (!parts.length) return;
+        const name = parts.pop();
+        const dirNode = parts.length ? ensureDir(parts.join('/')) : root;
+        dirNode.files.push({ name, file: f, idx });
+      });
+      return root;
+    }
+
     function renderProjectTree() {
       projFileCount.textContent = String(projFiles.length);
       projFileTree.innerHTML = '';
-      if (projFiles.length === 0) {
-        projFileTree.innerHTML = '<div style="font-size:11px; color:var(--muted);">Abhi koi file nahi hai. IDE screenshot scan karo ya "+ File" dabao.</div>';
+      if (projFiles.length === 0 && projFolders.length === 0) {
+        projFileTree.innerHTML = '<div style="font-size:11px; color:var(--muted); padding:6px;">Abhi koi file nahi hai. VS Code screenshot scan karo ya "+ File" dabao.</div>';
         return;
       }
-      projFiles.forEach((f, idx) => {
-        const row = document.createElement('div');
-        row.className = `file-row ${f.path === projActivePath ? 'active' : ''}`;
-        const badgeCls = f.source === 'ai' ? 'ai' : (f.content && f.content.trim() ? 'ocr' : 'tree');
-        const badgeTxt = f.source === 'ai' ? '🤖 AI' : (f.content && f.content.trim() ? '✅ OCR' : '📄 Tree');
-        row.innerHTML = `
-          <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1;" title="${escHtml(f.path)}">${escHtml(f.path)}</span>
-          <span class="file-badge ${badgeCls}">${badgeTxt}</span>
-          <button class="btn-red btn-sm" type="button" data-pdel="${idx}" style="padding:1px 5px; font-size:10px;">✕</button>
-        `;
-        row.addEventListener('click', (e) => {
-          if (e.target.closest('button[data-pdel]')) return;
-          selectProjectFile(f.path);
+      const root = buildNestedProjectTree();
+      const renderNode = (node, depth) => {
+        const sortedDirs = Array.from(node.dirs.values()).sort((a, b) => a.name.localeCompare(b.name));
+        sortedDirs.forEach(d => {
+          const collapsed = projCollapsedDirs.has(d.path);
+          const row = document.createElement('div');
+          row.className = 'tree-row folder';
+          row.style.paddingLeft = `${depth * 14 + 6}px`;
+          row.innerHTML = `
+            <span class="tree-chev">${collapsed ? '▸' : '▾'}</span>
+            <span class="tree-icon">${collapsed ? '📁' : '📂'}</span>
+            <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escHtml(d.name)}</span>
+          `;
+          row.addEventListener('click', () => {
+            if (projCollapsedDirs.has(d.path)) projCollapsedDirs.delete(d.path);
+            else projCollapsedDirs.add(d.path);
+            renderProjectTree();
+          });
+          projFileTree.appendChild(row);
+          if (!collapsed) renderNode(d, depth + 1);
         });
-        projFileTree.appendChild(row);
-      });
+
+        const sortedFiles = [...node.files].sort((a, b) => a.name.localeCompare(b.name));
+        sortedFiles.forEach(({ name, file, idx }) => {
+          const ico = getFileIconInfo(name);
+          const hasText = Boolean(file.content && file.content.trim());
+          const badgeCls = file.source === 'ai' ? 'ai' : (hasText ? 'ocr' : '');
+          const badgeTxt = file.source === 'ai' ? 'AI' : (hasText ? '✓' : '');
+          const row = document.createElement('div');
+          row.className = `tree-row ${file.path === projActivePath ? 'active' : ''}`;
+          row.style.paddingLeft = `${depth * 14 + 20}px`;
+          row.title = file.path;
+          row.innerHTML = `
+            <span class="tree-icon" style="color:${ico.color};">${ico.txt}</span>
+            <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escHtml(name)}</span>
+            ${badgeTxt ? `<span class="file-badge ${badgeCls}">${badgeTxt}</span>` : ''}
+            <button class="tree-del" type="button" data-pdel="${idx}" title="Delete file">✕</button>
+          `;
+          row.addEventListener('click', (e) => {
+            if (e.target.closest('button[data-pdel]')) return;
+            selectProjectFile(file.path);
+          });
+          projFileTree.appendChild(row);
+        });
+      };
+
+      renderNode(root, 0);
       projFileTree.querySelectorAll('button[data-pdel]').forEach(btn => {
         btn.addEventListener('click', (e) => {
           e.stopPropagation();
           const i = Number(btn.dataset.pdel);
           const removed = projFiles.splice(i, 1)[0];
+          if (removed) projOpenTabs = projOpenTabs.filter(t => t !== removed.path);
           if (removed && removed.path === projActivePath) {
-            projActivePath = projFiles[0]?.path || '';
+            projActivePath = projOpenTabs[projOpenTabs.length - 1] || projFiles[0]?.path || '';
           }
           selectProjectFile(projActivePath);
         });
       });
     }
 
-    function mergeProjectFilesFromScan(extractedFiles, taskSummary) {
+    function mergeProjectFilesFromScan(extractedFiles, taskSummary, extractedFolders = []) {
       if (taskSummary && String(taskSummary).trim()) {
         const ts = String(taskSummary).trim();
         const cur = projTaskBox.value.trim();
         if (!cur) projTaskBox.value = ts;
         else if (!cur.includes(ts)) projTaskBox.value = `${cur}\n\n${ts}`;
       }
+      (extractedFolders || []).forEach(fp => {
+        const cleanF = normalizeProjectPath(fp);
+        if (cleanF && !projFolders.includes(cleanF)) projFolders.push(cleanF);
+      });
+
       let firstUpdatedPath = '';
       let createdCount = 0;
       let updatedCount = 0;
@@ -3645,7 +3898,8 @@ Respond ONLY with valid JSON:
 
         let existing = projFiles.find(x => x.path === p);
         if (!existing && !p.includes('/')) {
-          existing = projFiles.find(x => x.path.split('/').pop() === p);
+          const matches = projFiles.filter(x => x.path.split('/').pop() === p);
+          if (matches.length === 1) existing = matches[0];
         }
         if (!existing && p.includes('/')) {
           const base = p.split('/').pop();
@@ -3686,7 +3940,7 @@ Respond ONLY with valid JSON:
       }
       const btn = document.getElementById('projScanBtn');
       btn.disabled = true;
-      setProjProgress(30, `👁️ Scanning ${projPastedImages.length} IDE screenshot(s) — detecting files & merging content...`);
+      setProjProgress(30, `👁️ Scanning ${projPastedImages.length} IDE screenshot(s) — building exact VS Code hierarchy...`);
 
       const existingDesc = projFiles.length > 0
         ? projFiles.map(f => `FILE: ${f.path}\n${f.content ? 'CURRENT CONTENT:\n' + f.content.slice(0, 4500) : '(Empty stub in tree)'}`).join('\n---\n')
@@ -3698,17 +3952,22 @@ Analyze ALL ${projPastedImages.length} screenshot(s) carefully in order (Image 1
 EXISTING WORKSPACE FILES (DO NOT discard existing content unless merging new scrolled lines of that same file):
 ${existingDesc}
 
-STRICT EXTRACTION & MULTI-IMAGE MERGE RULES:
-1. FILE TREE / SIDEBAR: Inspect the left explorer sidebar ("FILES") and open editor tabs. Extract EVERY source/project/config file with its exact folder path (e.g. "src/include/person.hpp", "src/person.cpp", "src/main.cpp", "test/CMakeLists.txt", "test/person.cpp", "test/person.json", "CMakeLists.txt", "input.json", "PROJECT_FILES_INSTRUCTIONS.md"). Skip generated CMake cache internals inside "_build/CMakeFiles/" or compiled binaries like "bin/person".
-2. EXACT FILE MATCHING & PARTIAL SCROLL MERGING:
-   - Identify which file each screenshot's editor is showing (from active tab name + highlighted tree item), mapping bare tab names like "person.hpp" to their full tree path like "src/include/person.hpp".
-   - If multiple screenshots (and/or EXISTING WORKSPACE FILES) show DIFFERENT scrolled parts of the SAME file (e.g., lines 1-35 in Image 1 and lines 28-65 in Image 2), MERGE them cleanly in line order without duplicating overlapping lines!
-   - Copy visible code verbatim (exact indentation, includes, class/method signatures, TODOs). DO NOT invent code for files whose editor isn't shown yet — set "has_visible_content": false and "content": "" for files seen only in the file tree!
-3. TASK / INSTRUCTIONS: If instructions, terminal output, or errors are visible, summarize them under "task_summary".
+STRICT HIERARCHY & MULTI-IMAGE MERGE RULES:
+1. EXACT FOLDER HIERARCHY ("folders" + "files"):
+   - Carefully read the left Explorer sidebar ("FILES") indentation & chevron arrows (▾ expanded, ▸ collapsed) so every nested folder and file gets its EXACT relative path!
+   - Include ALL visible folders (even collapsed or empty folders like "_build/CMakeFiles", "_build/test", "test/bin", "bin", "src/include") in "folders".
+   - Include EVERY visible file in "files" under its EXACT parent folder path (for example: "_build/cmake_install.cmake", "_build/CMakeCache.txt", "_build/Makefile", "bin/person", "src/include/person.hpp", "src/person.cpp", "src/main.cpp", "test/CMakeLists.txt", "test/person.cpp", "test/person.json", ".gitignore", "build", "CMakeLists.txt", "input.json", "PROJECT_FILES_INSTRUCTIONS.md").
+   - Notice files with the same name in different folders (e.g. "src/person.cpp" vs "test/person.cpp", or "test/CMakeLists.txt" vs "CMakeLists.txt") MUST keep separate exact paths!
+2. EXACT FILE CONTENT & PARTIAL SCROLL MERGING:
+   - Match each open editor screenshot (from active tab + highlighted sidebar row) to its EXACT full path in "files".
+   - If multiple screenshots (and/or EXISTING WORKSPACE FILES) show DIFFERENT scrolled lines of the SAME file (e.g., lines 1-35 and lines 28-65), MERGE them cleanly in line order without duplicating overlapping lines!
+   - Copy visible code verbatim (exact includes, line structure, class/method signatures). DO NOT invent code for files whose editor isn't shown — set "has_visible_content": false and "content": "" for them!
+3. TASK / INSTRUCTIONS: Summarize any visible instructions, README, or terminal text under "task_summary".
 
 Respond ONLY with valid JSON:
 {
-  "task_summary": "Visible task instructions or compiler errors, else empty string",
+  "task_summary": "Visible task instructions or terminal info, else empty string",
+  "folders": ["_build", "_build/CMakeFiles", "_build/test", "bin", "src", "src/include", "test", "test/bin"],
   "files": [
     {
       "path": "src/include/person.hpp",
@@ -3721,10 +3980,10 @@ Respond ONLY with valid JSON:
       try {
         const res = await runVisionPrompt(prompt, projPastedImages);
         const parsed = parseJsonSafe(res.text);
-        const stats = mergeProjectFilesFromScan(parsed.files || [], parsed.task_summary || '');
+        const stats = mergeProjectFilesFromScan(parsed.files || [], parsed.task_summary || '', parsed.folders || []);
         projPastedImages = [];
         renderProjectImageThumbs();
-        setProjProgress(100, `✅ Scanned! ${projFiles.length} total files (${stats.createdCount} new, ${stats.updatedCount} updated). Aur screenshots paste karo ya "🤖 Solve Project" dabao!`);
+        setProjProgress(100, `✅ VS Code tree built! ${projFiles.length} files, ${projFolders.length} folders (${stats.createdCount} new, ${stats.updatedCount} updated).`);
         setTimeout(() => setProjProgress(null), 2200);
       } catch (err) {
         setProjProgress(null, `❌ Scan failed: ${err.message}`);
@@ -3746,8 +4005,11 @@ Respond ONLY with valid JSON:
     });
 
     document.getElementById('projClearProjBtn').addEventListener('click', () => {
-      if (!confirm('Clear all detected project files and task?')) return;
+      if (!confirm('Clear all detected project files, folders and task?')) return;
       projFiles = [];
+      projFolders = [];
+      projOpenTabs = [];
+      projCollapsedDirs.clear();
       projActivePath = '';
       projTaskBox.value = '';
       projResults.clear();
@@ -3786,20 +4048,33 @@ Respond ONLY with valid JSON:
       return (c ^ 0xFFFFFFFF) >>> 0;
     }
 
-    function buildZipBlob(files) {
+    function buildZipBlob(files, folders = []) {
       const enc = new TextEncoder();
       const localParts = [];
       const centralParts = [];
       let offset = 0;
 
-      const u16 = (v) => new Uint8Array([v & 0xFF, (v >>> 8) & 0xFF]);
-      const u32 = (v) => new Uint8Array([v & 0xFF, (v >>> 8) & 0xFF, (v >>> 16) & 0xFF, (v >>> 24) & 0xFF]);
-
+      const entries = [];
+      const seenPaths = new Set();
+      for (const fp of folders) {
+        const cleanF = normalizeProjectPath(fp);
+        if (!cleanF) continue;
+        const hasChild = files.some(f => normalizeProjectPath(f.path).startsWith(cleanF + '/'));
+        if (!hasChild && !seenPaths.has(cleanF + '/')) {
+          seenPaths.add(cleanF + '/');
+          entries.push({ path: cleanF + '/', content: '', isDir: true });
+        }
+      }
       for (const f of files) {
         const cleanPath = normalizeProjectPath(f.path);
-        if (!cleanPath) continue;
-        const nameBytes = enc.encode(cleanPath);
-        const dataBytes = enc.encode(f.content || '');
+        if (!cleanPath || seenPaths.has(cleanPath)) continue;
+        seenPaths.add(cleanPath);
+        entries.push({ path: cleanPath, content: f.content || '', isDir: false });
+      }
+
+      for (const item of entries) {
+        const nameBytes = enc.encode(item.path);
+        const dataBytes = item.isDir ? new Uint8Array(0) : enc.encode(item.content);
         const crc = crc32Bytes(dataBytes);
         const size = dataBytes.length;
 
@@ -3828,6 +4103,7 @@ Respond ONLY with valid JSON:
         cv.setUint32(20, size, true);
         cv.setUint32(24, size, true);
         cv.setUint16(28, nameBytes.length, true);
+        if (item.isDir) cv.setUint32(38, 0x10, true);
         cv.setUint32(42, offset, true);
         ch.set(nameBytes, 46);
 
@@ -3848,11 +4124,11 @@ Respond ONLY with valid JSON:
     }
 
     document.getElementById('projDownloadZipBtn').addEventListener('click', () => {
-      if (projFiles.length === 0) {
+      if (projFiles.length === 0 && projFolders.length === 0) {
         setProjProgress(null, '⚠️ ZIP banane ke liye pehle screenshot scan karo ya files add karo!');
         return;
       }
-      const blob = buildZipBlob(projFiles);
+      const blob = buildZipBlob(projFiles, projFolders);
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
@@ -4369,7 +4645,7 @@ STRICT RULES:
 
       if (inc.mode === 'project') {
         switchTab('project');
-        const stats = mergeProjectFilesFromScan(inc.files || [], inc.task_summary || '');
+        const stats = mergeProjectFilesFromScan(inc.files || [], inc.task_summary || '', inc.folders || []);
         const activeF = projFiles.find(x => x.path === projActivePath);
         if (activeF?.content) navigator.clipboard?.writeText(activeF.content).catch(() => {});
         setProjProgress(null, `📩 Telegram se ${inc.photoCount || 1} IDE photo(s) aayi — ${stats.createdCount} new, ${stats.updatedCount} updated! "🤖 Solve Project" dabao.`);
