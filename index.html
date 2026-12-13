@@ -513,7 +513,8 @@
       display: flex;
       flex-direction: column;
       gap: 1px;
-      max-height: 310px;
+      max-height: calc(100vh - 390px);
+      min-height: 220px;
       overflow-y: auto;
       background: var(--code-bg);
       border: 1px solid var(--border);
@@ -605,8 +606,8 @@
       border: 1px solid var(--border);
       border-radius: 0 0 8px 8px;
       overflow: hidden;
-      min-height: 240px;
-      max-height: 380px;
+      min-height: calc(100vh - 195px);
+      max-height: calc(100vh - 165px);
     }
     .vscode-gutter {
       width: 44px;
@@ -1013,19 +1014,19 @@
     </div>
   </section>
 
-  <!-- VIEW 3: AI ASSISTANT CODING ROUND (MULTI-FILE IDE SCREENSHOT WORKSPACE) -->
+  <!-- VIEW 3: AI CODING ROUND (PURE VS CODE SCREENSHOT CLONER + GITHUB SYNC + ZIP) -->
   <section class="view" id="projectView">
     <div class="arena-layout">
-      <!-- Left Pane: Screenshots + Task + AI Select + File Tree -->
+      <!-- Left Pane: IDE Screenshots + VS Code File Tree & GitHub Folder Sync -->
       <aside class="left-pane">
         <div class="section-box" id="projScanSectionBox">
           <div class="section-title">
-            <span>1. IDE Screenshots &amp; Task</span>
-            <span style="font-size:11px; text-transform:none; color:var(--accent);">Auto-Detect &amp; Merge</span>
+            <span>1. IDE Screenshots (Same File ke Scrolls bhi)</span>
+            <span style="font-size:11px; text-transform:none; color:var(--accent);">Auto-Merge</span>
           </div>
           <div class="img-dropzone" id="projImgDropzone">
             <div class="img-drop-head">
-              <span>📸 IDE Photos (same file ke multiple scrolls bhi): <strong>Ctrl+V</strong> / Upload</span>
+              <span>📸 Photo(s): <strong>Ctrl+V</strong> paste, drag-drop, ya Upload karo</span>
               <div style="display:flex; gap:5px;">
                 <input type="file" id="projImageInput" accept="image/*" multiple style="display:none;" />
                 <button class="btn-sec btn-sm" id="projUploadImgBtn" type="button" style="padding:3px 8px; font-size:11px;">📷 Upload</button>
@@ -1034,35 +1035,23 @@
             </div>
             <div class="img-thumbs" id="projImgThumbs" style="display:none;"></div>
           </div>
-          <textarea id="projTaskBox" style="min-height:76px; resize:vertical;" placeholder="Task instructions / PROJECT_FILES_INSTRUCTIONS / error likho (ya screenshot scan se auto-fill hoga)..."></textarea>
-          <div style="display:flex; gap:6px; flex-wrap:wrap;">
-            <button class="btn-sec" id="projScanBtn" type="button" style="flex:1; min-width:150px;">🔍 Scan Photos → Merge Files</button>
-            <button class="btn-primary" id="projSolveBtn" type="button" style="flex:1; min-width:150px;">🤖 Solve / Complete Project</button>
-          </div>
+          <button class="btn-primary" id="projScanBtn" type="button" style="width:100%;">🔍 Scan Photos → Create / Merge Files</button>
           <div class="arena-progress-wrap" id="projProgressWrap">
             <div class="arena-progress-track">
               <div class="arena-progress-fill" id="projProgressFill"></div>
             </div>
           </div>
-          <div id="projStatus" style="font-size:12px; color:var(--muted);">Ready! IDE screenshots Ctrl+V karo → "🔍 Scan Photos" se sab files ban jayengi aur same file ke parts merge honge.</div>
+          <div id="projStatus" style="font-size:12px; color:var(--muted);">Ready! VS Code photo Ctrl+V karo → "🔍 Scan Photos" same folder hierarchy, file names &amp; contents banakar GitHub folder me sync kar dega.</div>
         </div>
 
-        <div class="section-box">
+        <div class="section-box" style="flex:1;">
           <div class="section-title">
-            <span>2. Select AIs to Build / Fix Files</span>
-            <span style="font-size:11px; text-transform:none;">Multi-File Mode</span>
-          </div>
-          <div class="model-grid" id="projModelSelector"></div>
-        </div>
-
-        <div class="section-box">
-          <div class="section-title">
-            <span>3. Files &amp; GitHub Server Sync (<span id="projFileCount">0</span>)</span>
+            <span>2. Project Hierarchy &amp; GitHub Sync (<span id="projFileCount">0</span>)</span>
             <div style="display:flex; gap:5px; flex-wrap:wrap;">
               <button class="btn-sec btn-sm" id="projAddFileBtn" type="button" style="padding:2px 7px; font-size:11px;">+ File</button>
-              <button class="btn-gold btn-sm" id="projDownloadZipBtn" type="button" style="padding:2px 7px; font-size:11px;" title="Saari files & folders ki real .zip download karo">📦 Download .ZIP</button>
-              <button class="btn-primary btn-sm" id="projPushGithubBtn" type="button" style="padding:2px 7px; font-size:11px;" title="GitHub server folder me sync karo">🐙 Sync GitHub</button>
-              <button class="btn-green btn-sm" id="projExportDiskBtn" type="button" style="padding:2px 7px; font-size:11px;" title="PC ke kisi folder me real files save karo">📂 Save Folder</button>
+              <button class="btn-gold btn-sm" id="projDownloadZipBtn" type="button" style="padding:2px 7px; font-size:11px;" title="Saari files & folders ki real .zip download karo">📦 .ZIP</button>
+              <button class="btn-primary btn-sm" id="projPushGithubBtn" type="button" style="padding:2px 7px; font-size:11px;" title="GitHub server folder me sync karo">🐙 Sync</button>
+              <button class="btn-green btn-sm" id="projExportDiskBtn" type="button" style="padding:2px 7px; font-size:11px;" title="PC ke kisi folder me real files save karo">📂 PC Folder</button>
               <button class="btn-red btn-sm" id="projClearProjBtn" type="button" style="padding:2px 7px; font-size:11px;">🧹 Reset</button>
             </div>
           </div>
@@ -1079,13 +1068,12 @@
         </div>
       </aside>
 
-      <!-- Right Pane: VS Code Style Tabs + Line-Numbered Editor + AI Solutions -->
+      <!-- Right Pane: Full-Height VS Code Style Tabs + Line-Numbered File Viewer/Editor -->
       <section class="right-pane">
-        <div class="section-box" id="projActiveEditorBox" style="gap:0;">
+        <div class="section-box" id="projActiveEditorBox" style="gap:0; flex:1;">
           <div class="section-title" style="flex-wrap:wrap; margin-bottom:8px;">
             <span id="projActiveFilePath" class="mono" style="text-transform:none; color:#93c5fd; font-size:12px;">FILES &gt; Koi file select karo ya screenshot scan karo</span>
             <div style="display:flex; gap:6px; flex-wrap:wrap;">
-              <button class="btn-primary btn-sm" id="projFixOneBtn" type="button" disabled>🤖 Fill/Fix This File</button>
               <button class="btn-green btn-sm" id="projSendFileBtn" type="button" disabled>⌨️ Send File to Keyboard (ON)</button>
               <button class="btn-sec btn-sm" id="projCopyFileBtn" type="button" disabled>📋 Copy File</button>
             </div>
@@ -1093,15 +1081,7 @@
           <div class="vscode-tabs-bar" id="projEditorTabs"></div>
           <div class="vscode-editor-wrap">
             <div class="vscode-gutter" id="projLineNums">1</div>
-            <textarea id="projFileContent" class="vscode-textarea" spellcheck="false" placeholder="// Left Explorer me kisi file pe click karo ya screenshot scan karo..."></textarea>
-          </div>
-        </div>
-
-        <div class="cards-grid" id="projCardsGrid">
-          <div class="section-box" style="grid-column: 1 / -1; text-align:center; padding:34px 20px; color:var(--muted);">
-            <div style="font-size:28px; margin-bottom:8px;">🗂️🤖💻</div>
-            <div style="font-size:15px; font-weight:600; color:var(--text);">AI Assistant Coding Round — Multi-File Extractor &amp; Solver</div>
-            <div style="font-size:13px; margin-top:6px;">Left me IDE ke 1 ya multiple screenshots Ctrl+V karo ➔ "🔍 Scan Photos" sidebar ke saare files exact path par bana dega aur same file ke scrolled parts merge kar dega ➔ "🤖 Solve Project" missing/incomplete code likh dega!</div>
+            <textarea id="projFileContent" class="vscode-textarea" spellcheck="false" placeholder="// Left VS Code Explorer me kisi bhi file pe click karo — uska content yahan open hoga..."></textarea>
           </div>
         </div>
       </section>
@@ -3558,7 +3538,6 @@ Respond ONLY with valid JSON:
     const PROJ_STORE = {
       files: 'arena_proj_files',
       folders: 'arena_proj_folders',
-      task: 'arena_proj_task',
       active: 'arena_proj_active',
       ghRepo: 'arena_proj_gh_repo',
       ghFolder: 'arena_proj_gh_folder'
@@ -3568,37 +3547,28 @@ Respond ONLY with valid JSON:
     const projImgThumbs = document.getElementById('projImgThumbs');
     const projImageInput = document.getElementById('projImageInput');
     const projClearImgsBtn = document.getElementById('projClearImgsBtn');
-    const projTaskBox = document.getElementById('projTaskBox');
     const projProgressWrap = document.getElementById('projProgressWrap');
     const projProgressFill = document.getElementById('projProgressFill');
     const projStatus = document.getElementById('projStatus');
-    const projModelSelector = document.getElementById('projModelSelector');
     const projFileTree = document.getElementById('projFileTree');
     const projFileCount = document.getElementById('projFileCount');
     const projActiveFilePath = document.getElementById('projActiveFilePath');
     const projEditorTabs = document.getElementById('projEditorTabs');
     const projLineNums = document.getElementById('projLineNums');
     const projFileContent = document.getElementById('projFileContent');
-    const projFixOneBtn = document.getElementById('projFixOneBtn');
     const projSendFileBtn = document.getElementById('projSendFileBtn');
     const projCopyFileBtn = document.getElementById('projCopyFileBtn');
-    const projCardsGrid = document.getElementById('projCardsGrid');
     const projGhRepo = document.getElementById('projGhRepo');
     const projGhFolder = document.getElementById('projGhFolder');
     const projAutoGhSync = document.getElementById('projAutoGhSync');
     const projGhLinkBar = document.getElementById('projGhLinkBar');
 
-    document.querySelectorAll('#modelSelector .model-chip').forEach(chip => {
-      projModelSelector.appendChild(chip.cloneNode(true));
-    });
-
     let projPastedImages = [];
-    let projFiles = []; // [{ path, content, source: 'ocr'|'tree'|'ai' }]
+    let projFiles = []; // [{ path, content, source: 'ocr'|'tree' }]
     let projFolders = []; // ['_build/CMakeFiles', 'test/bin', ...]
     let projCollapsedDirs = new Set();
     let projOpenTabs = [];
     let projActivePath = '';
-    let projResults = new Map();
 
     function normalizeProjectPath(p) {
       return String(p || '').replace(/\\/g, '/').replace(/^\.\//, '').replace(/^\/+/, '').replace(/\/+$/, '').trim();
@@ -3656,8 +3626,6 @@ Respond ONLY with valid JSON:
           if (Array.isArray(parsedF)) projFolders = parsedF;
         }
       } catch {}
-      const t = localStorage.getItem(PROJ_STORE.task);
-      if (t) projTaskBox.value = t;
       const gr = localStorage.getItem(PROJ_STORE.ghRepo);
       const gf = localStorage.getItem(PROJ_STORE.ghFolder);
       if (gr) projGhRepo.value = gr;
@@ -3671,7 +3639,6 @@ Respond ONLY with valid JSON:
     function saveProjectStorage() {
       localStorage.setItem(PROJ_STORE.files, JSON.stringify(projFiles));
       localStorage.setItem(PROJ_STORE.folders, JSON.stringify(projFolders));
-      localStorage.setItem(PROJ_STORE.task, projTaskBox.value || '');
       localStorage.setItem(PROJ_STORE.active, projActivePath || '');
       localStorage.setItem(PROJ_STORE.ghRepo, projGhRepo.value.trim() || 'cloned-ide-projects');
       localStorage.setItem(PROJ_STORE.ghFolder, projGhFolder.value.trim() || 'project-1');
@@ -3680,8 +3647,6 @@ Respond ONLY with valid JSON:
 
     projGhRepo.addEventListener('input', saveProjectStorage);
     projGhFolder.addEventListener('input', saveProjectStorage);
-
-    projTaskBox.addEventListener('input', saveProjectStorage);
 
     function renderProjectImageThumbs() {
       const hasImgs = projPastedImages.length > 0;
@@ -3791,14 +3756,12 @@ Respond ONLY with valid JSON:
       if (!f) {
         projActiveFilePath.textContent = 'FILES > Koi file select karo ya screenshot scan karo';
         projFileContent.value = '';
-        projFixOneBtn.disabled = true;
         projSendFileBtn.disabled = true;
         projCopyFileBtn.disabled = true;
       } else {
         if (!projOpenTabs.includes(f.path)) projOpenTabs.push(f.path);
         projActiveFilePath.textContent = f.path.split('/').join(' > ');
         projFileContent.value = f.content || '';
-        projFixOneBtn.disabled = false;
         projSendFileBtn.disabled = !(f.content && f.content.trim());
         projCopyFileBtn.disabled = !(f.content && f.content.trim());
       }
@@ -3912,13 +3875,7 @@ Respond ONLY with valid JSON:
       });
     }
 
-    function mergeProjectFilesFromScan(extractedFiles, taskSummary, extractedFolders = []) {
-      if (taskSummary && String(taskSummary).trim()) {
-        const ts = String(taskSummary).trim();
-        const cur = projTaskBox.value.trim();
-        if (!cur) projTaskBox.value = ts;
-        else if (!cur.includes(ts)) projTaskBox.value = `${cur}\n\n${ts}`;
-      }
+    function mergeProjectFilesFromScan(extractedFiles, _taskSummary, extractedFolders = []) {
       (extractedFolders || []).forEach(fp => {
         const cleanF = normalizeProjectPath(fp);
         if (cleanF && !projFolders.includes(cleanF)) projFolders.push(cleanF);
@@ -4048,17 +4005,15 @@ Respond ONLY with valid JSON:
     });
 
     document.getElementById('projClearProjBtn').addEventListener('click', () => {
-      if (!confirm('Clear all detected project files, folders and task?')) return;
+      if (!confirm('Clear all detected project files & folders?')) return;
       projFiles = [];
       projFolders = [];
       projOpenTabs = [];
       projCollapsedDirs.clear();
       projActivePath = '';
-      projTaskBox.value = '';
-      projResults.clear();
+      projGhLinkBar.style.display = 'none';
       saveProjectStorage();
       selectProjectFile('');
-      renderProjectCards();
       setProjProgress(null, '🧹 Project workspace reset.');
     });
 
@@ -4328,6 +4283,11 @@ Respond ONLY with valid JSON:
       if (window.showDirectoryPicker) {
         try {
           const rootHandle = await window.showDirectoryPicker({ mode: 'readwrite' });
+          for (const fp of projFolders) {
+            const parts = normalizeProjectPath(fp).split('/').filter(Boolean);
+            let dir = rootHandle;
+            for (const part of parts) dir = await dir.getDirectoryHandle(part, { create: true });
+          }
           for (const f of projFiles) {
             const parts = normalizeProjectPath(f.path).split('/').filter(Boolean);
             if (!parts.length) continue;
@@ -4346,267 +4306,16 @@ Respond ONLY with valid JSON:
           if (err.name === 'AbortError') return;
         }
       }
-      const blob = new Blob([JSON.stringify({ task: projTaskBox.value, files: projFiles }, null, 2)], { type: 'application/json' });
+      const blob = buildZipBlob(projFiles, projFolders);
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = 'coding-round-project.json';
+      a.download = `cloned-project-${new Date().toISOString().slice(0, 10)}.zip`;
       a.click();
-      setProjProgress(null, '💾 Downloaded coding-round-project.json');
-    });
-
-    function buildProjectSolvePrompt(onlyPath = '') {
-      const filesSnapshot = projFiles.map(f => {
-        const body = (f.content && f.content.trim()) ? f.content : '// (EMPTY / NEEDS IMPLEMENTATION OR ONLY IN TREE)';
-        return `=== FILE: ${f.path} ===\n${body}`;
-      }).join('\n\n');
-
-      const focusNote = onlyPath
-        ? `FOCUS TARGET: Complete / fix specifically the file "${onlyPath}" while staying 100% compatible with all headers, CMakeLists, tests, and other files above.`
-        : `TASK: Analyze ALL project files above. Complete any empty/incomplete source files (e.g. .cpp/.hpp/main) and fix any bugs so the whole project builds and passes tests cleanly.`;
-
-      return `You are a Principal Software Engineer & Competitive Programmer solving a multi-file AI Assistant Coding Round project.
-
-TASK / INSTRUCTIONS / ERRORS:
-${projTaskBox.value.trim() || 'Infer requirements from headers, instructions files, tests, and existing code.'}
-
-PROJECT WORKSPACE FILES:
-${filesSnapshot}
-
-${focusNote}
-
-STRICT RULES:
-1. Preserve EXACT file paths, class names, method signatures, header guards, and JSON/CMake schemas shown in the project files!
-2. Return ONLY the files you created, completed, or modified (full complete contents for each modified file — NO placeholders like "// rest of code").
-3. Respond ONLY with valid JSON:
-{
-  "summary": "2-3 line overview of what you implemented/fixed across the files",
-  "files": [
-    { "path": "src/person.cpp", "content": "Complete file contents" }
-  ]
-}`;
-    }
-
-    function parseProjectSolveResponse(rawText) {
-      try {
-        const j = parseJsonSafe(rawText);
-        if (Array.isArray(j.files) && j.files.length > 0) {
-          return {
-            summary: String(j.summary || '').trim(),
-            files: j.files
-              .map(f => ({ path: normalizeProjectPath(f.path), content: String(f.content || '').replace(/\r\n/g, '\n') }))
-              .filter(f => f.path && f.content.trim())
-          };
-        }
-      } catch {}
-      const code = extractCodeBlock(rawText);
-      const fallbackPath = projActivePath || projFiles[0]?.path || 'solution.cpp';
-      return {
-        summary: 'Generated code response.',
-        files: code ? [{ path: fallbackPath, content: code }] : []
-      };
-    }
-
-    function applyAiProjectFiles(filesList) {
-      if (!Array.isArray(filesList) || filesList.length === 0) return;
-      let firstPath = '';
-      filesList.forEach(item => {
-        const p = normalizeProjectPath(item.path);
-        if (!p) return;
-        const existing = projFiles.find(x => x.path === p);
-        if (existing) {
-          existing.content = item.content;
-          existing.source = 'ai';
-        } else {
-          projFiles.push({ path: p, content: item.content, source: 'ai' });
-        }
-        if (!firstPath) firstPath = p;
-      });
-      selectProjectFile(firstPath || projActivePath);
-      setProjProgress(null, `📥 Applied ${filesList.length} AI file(s) into Project Explorer!`);
-      if (projAutoGhSync.checked && getKey('token')) syncProjectToGithubFolder(true);
-    }
-
-    function renderProjectCards() {
-      const entries = Array.from(projResults.values());
-      projCardsGrid.innerHTML = '';
-      if (entries.length === 0) {
-        projCardsGrid.innerHTML = `
-          <div class="section-box" style="grid-column: 1 / -1; text-align:center; padding:34px 20px; color:var(--muted);">
-            <div style="font-size:28px; margin-bottom:8px;">🗂️🤖💻</div>
-            <div style="font-size:15px; font-weight:600; color:var(--text);">AI Assistant Coding Round — Multi-File Extractor &amp; Solver</div>
-            <div style="font-size:13px; margin-top:6px;">Left me IDE ke screenshots Ctrl+V karo ➔ "🔍 Scan Photos" se files banao/merge karo ➔ "🤖 Solve Project" se complete multi-file code paao!</div>
-          </div>`;
-        return;
-      }
-
-      entries.forEach(entry => {
-        const card = document.createElement('div');
-        card.className = 'ai-card';
-        const files = entry.files || [];
-        if (files.length > 0 && (!entry.activeTab || !files.some(f => f.path === entry.activeTab))) {
-          entry.activeTab = files[0].path;
-        }
-        const activeFile = files.find(f => f.path === entry.activeTab) || files[0] || null;
-        const badgeHtml = entry.error
-          ? '<span class="score-badge low">❌ Failed</span>'
-          : files.length > 0
-            ? `<span class="score-badge high">✅ ${files.length} file(s)</span>`
-            : `<span class="score-badge">${escHtml(entry.statusText || '⏳ Solving...')}</span>`;
-
-        const tabsHtml = files.length > 0
-          ? `<div class="file-tabs">${files.map(f => `<button type="button" class="file-tab ${f.path === entry.activeTab ? 'active' : ''}" data-ptab="${entry.id}" data-ppath="${escHtml(f.path)}">${escHtml(f.path)}</button>`).join('')}</div>`
-          : '';
-
-        const bodyHtml = entry.error
-          ? `<div style="padding:10px; background:rgba(239,68,68,0.12); border-radius:8px; font-size:12px; color:#fca5a5;">${escHtml(entry.error)}</div>`
-          : activeFile
-            ? `
-              ${entry.summary ? `<div style="font-size:12px; color:var(--muted);">${escHtml(entry.summary)}</div>` : ''}
-              ${tabsHtml}
-              <pre class="code-view">${escHtml(activeFile.content)}</pre>
-            `
-            : `<pre class="code-view">// Analyzing project files...</pre>`;
-
-        card.innerHTML = `
-          <div class="ai-card-head">
-            <div class="ai-name">
-              <span>${escHtml(entry.name)}</span>
-              <span style="font-size:10px; color:var(--muted); font-weight:500;">(${escHtml(entry.modelUsed || entry.badge)})</span>
-            </div>
-            ${badgeHtml}
-          </div>
-          ${bodyHtml}
-          <div class="card-actions">
-            <button class="btn-primary btn-sm" data-papply="${entry.id}" ${files.length ? '' : 'disabled'}>📥 Apply All to Explorer</button>
-            <button class="btn-green btn-sm" data-psend="${entry.id}" ${activeFile ? '' : 'disabled'}>⌨️ Send Tab to Keyboard (ON)</button>
-            <button class="btn-sec btn-sm" data-pcopy="${entry.id}" ${activeFile ? '' : 'disabled'}>📋 Copy Tab</button>
-            <button class="btn-rethink btn-sm" data-prethink="${entry.id}" ${files.length ? '' : 'disabled'}>🔄 Rethink</button>
-          </div>
-        `;
-        projCardsGrid.appendChild(card);
-      });
-
-      projCardsGrid.querySelectorAll('button[data-ptab]').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const e = projResults.get(btn.dataset.ptab);
-          if (e) { e.activeTab = btn.dataset.ppath; renderProjectCards(); }
-        });
-      });
-      projCardsGrid.querySelectorAll('button[data-papply]').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const e = projResults.get(btn.dataset.papply);
-          if (e && e.files) applyAiProjectFiles(e.files);
-        });
-      });
-      projCardsGrid.querySelectorAll('button[data-psend]').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const e = projResults.get(btn.dataset.psend);
-          const f = e?.files?.find(x => x.path === e.activeTab);
-          if (f?.content) pushKeyboardState(true, f.content);
-        });
-      });
-      projCardsGrid.querySelectorAll('button[data-pcopy]').forEach(btn => {
-        btn.addEventListener('click', async () => {
-          const e = projResults.get(btn.dataset.pcopy);
-          const f = e?.files?.find(x => x.path === e.activeTab);
-          if (f?.content) {
-            await navigator.clipboard.writeText(f.content).catch(() => {});
-            btn.textContent = '✅ Copied';
-            setTimeout(() => { btn.textContent = '📋 Copy Tab'; }, 1200);
-          }
-        });
-      });
-      projCardsGrid.querySelectorAll('button[data-prethink]').forEach(btn => {
-        btn.addEventListener('click', async () => {
-          const e = projResults.get(btn.dataset.prethink);
-          if (!e) return;
-          e.statusText = '🔄 Rethinking...';
-          renderProjectCards();
-          setProjProgress(50, `🔄 ${e.name} is reviewing project files & edge cases...`);
-          try {
-            const prevDump = (e.files || []).map(f => `=== ${f.path} ===\n${f.content}`).join('\n\n');
-            const p = `${buildProjectSolvePrompt()}\n\nYOUR PREVIOUS OUTPUT:\n${prevDump}\n\nReview carefully for missing includes, edge cases, CMake/JSON parsing bugs, or memory issues, and return improved JSON files.`;
-            const out = await AI_DEFS[e.id].run(p);
-            const parsed = parseProjectSolveResponse(out.text);
-            e.summary = parsed.summary;
-            e.files = parsed.files;
-            e.error = '';
-            e.statusText = '✅ Done';
-          } catch (err) {
-            e.error = err.message;
-          }
-          setProjProgress(null);
-          renderProjectCards();
-        });
-      });
-    }
-
-    async function runProjectSolveAll(onlyPath = '') {
-      if (projPastedImages.length > 0) {
-        await scanProjectScreenshots();
-      }
-      if (projFiles.length === 0 && !projTaskBox.value.trim()) {
-        setProjProgress(null, '⚠️ Pehle IDE screenshots scan karo ya project files add karo!');
-        return;
-      }
-      const selectedIds = Array.from(document.querySelectorAll('#projModelSelector input:checked')).map(i => i.value);
-      if (selectedIds.length === 0) {
-        setProjProgress(null, '⚠️ Kam se kam 1 AI select karo!');
-        return;
-      }
-
-      const btn = document.getElementById('projSolveBtn');
-      btn.disabled = true;
-      projResults.clear();
-
-      for (const id of selectedIds) {
-        const def = AI_DEFS[id];
-        projResults.set(id, {
-          id,
-          name: def.name,
-          badge: def.badge,
-          statusText: '⏳ Solving...',
-          summary: '',
-          files: [],
-          activeTab: '',
-          error: ''
-        });
-      }
-      renderProjectCards();
-      setProjProgress(30, `🚀 Generating project files across ${selectedIds.length} AIs...`);
-
-      const prompt = buildProjectSolvePrompt(onlyPath);
-      let completed = 0;
-      await Promise.allSettled(selectedIds.map(async (id) => {
-        const entry = projResults.get(id);
-        try {
-          const out = await AI_DEFS[id].run(prompt);
-          entry.modelUsed = out.modelUsed;
-          const parsed = parseProjectSolveResponse(out.text);
-          entry.summary = parsed.summary;
-          entry.files = parsed.files;
-          entry.statusText = '✅ Done';
-        } catch (err) {
-          entry.error = err.message;
-        }
-        completed++;
-        setProjProgress(30 + Math.round((completed / selectedIds.length) * 70), `⚡ Project Progress: ${completed}/${selectedIds.length} AIs ready...`);
-        renderProjectCards();
-      }));
-
-      btn.disabled = false;
-      setProjProgress(100, `✅ Complete! ${selectedIds.length} AI solutions ready — tabs check karke "📥 Apply All" ya "⌨️ Send to Keyboard" dabao.`);
-      setTimeout(() => setProjProgress(null), 2200);
-    }
-
-    document.getElementById('projSolveBtn').addEventListener('click', () => runProjectSolveAll(''));
-    projFixOneBtn.addEventListener('click', () => {
-      if (projActivePath) runProjectSolveAll(projActivePath);
+      setProjProgress(null, '📦 Downloaded project .ZIP');
     });
 
     loadProjectStorage();
     selectProjectFile(projActivePath);
-    renderProjectCards();
 
     // =========================================================================
     // ACTIVE TELEGRAM MODE BRIDGE (Coding ON / Amazon Survey ON / OFF)
