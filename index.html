@@ -677,13 +677,18 @@
             <div class="img-thumbs" id="imgThumbs" style="display:none;"></div>
           </div>
           <div>
-            <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:4px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:4px; flex-wrap:wrap;">
               <label for="templateBox" style="margin:0; font-size:11px; color:var(--muted);">
-                🧩 Solution Format / Starter Template <span id="templateBadge" style="color:var(--accent); font-weight:700;"></span>
+                🧩 Boilerplate / Starter Format <span id="templateBadge" style="color:var(--accent); font-weight:700;"></span>
               </label>
-              <button class="btn-sec btn-sm" id="clearTemplateBtn" type="button" style="padding:2px 8px; font-size:10px; display:none;">✕ Clear</button>
+              <div style="display:flex; align-items:center; gap:8px;">
+                <label style="display:inline-flex; align-items:center; gap:4px; margin:0; font-size:10px; color:var(--text); cursor:pointer;" title="ON = AI sirf { ... } ke andar fit hone wala code dega (HackerRank locked boilerplate ke liye)">
+                  <input type="checkbox" id="bodyOnlyChk" style="width:auto; margin:0;" /> ✂️ Inside { } Body Only
+                </label>
+                <button class="btn-sec btn-sm" id="clearTemplateBtn" type="button" style="padding:2px 8px; font-size:10px; display:none;">✕ Clear</button>
+              </div>
             </div>
-            <textarea id="templateBox" style="min-height:58px; max-height:140px; resize:vertical; font-family:Consolas, monospace; font-size:11px;" placeholder="(Auto-extracted from LeetCode/HackerRank screenshot, e.g. int singleNumber(int* nums, int numsSize) { }) — Empty = Full standalone program"></textarea>
+            <textarea id="templateBox" style="min-height:58px; max-height:140px; resize:vertical; font-family:Consolas, monospace; font-size:11px;" placeholder="(Auto-detected from HackerRank/LeetCode screenshot, e.g. int minMoves(vector<int> arr) { }) — Empty = Full standalone program"></textarea>
           </div>
           <div style="display:flex; gap:8px; flex-wrap:wrap;">
             <button class="btn-primary" id="solveAllBtn" style="flex:1;">🚀 Solve with All AIs + Check Tests</button>
@@ -1372,6 +1377,7 @@
     const ioFormatNote = document.getElementById('ioFormatNote');
     const templateBox = document.getElementById('templateBox');
     const templateBadge = document.getElementById('templateBadge');
+    const bodyOnlyChk = document.getElementById('bodyOnlyChk');
     const clearTemplateBtn = document.getElementById('clearTemplateBtn');
     const cardsGrid = document.getElementById('cardsGrid');
     const rankPills = document.getElementById('rankPills');
@@ -1435,17 +1441,24 @@
     let starterTemplate = '';
     let templateLang = '';
     let testDriver = '';
+    let bodyOnlyMode = false;
     let aiResults = new Map();
     let pastedImages = [];
     let imagesDirty = false;
 
     function renderTemplateUI() {
       templateBox.value = starterTemplate;
+      bodyOnlyChk.checked = !!bodyOnlyMode;
       clearTemplateBtn.style.display = starterTemplate ? '' : 'none';
       templateBadge.textContent = starterTemplate
-        ? `(${(templateLang || langSelect.value).toUpperCase()} Format Active)`
+        ? `(${(templateLang || langSelect.value).toUpperCase()} ${bodyOnlyMode ? 'Body Fit' : 'Format Active'})`
         : '';
     }
+
+    bodyOnlyChk.addEventListener('change', () => {
+      bodyOnlyMode = bodyOnlyChk.checked;
+      renderTemplateUI();
+    });
 
     templateBox.addEventListener('input', () => {
       const nextVal = templateBox.value.trim();
@@ -1455,7 +1468,7 @@
         templateLang = starterTemplate ? langSelect.value : '';
         clearTemplateBtn.style.display = starterTemplate ? '' : 'none';
         templateBadge.textContent = starterTemplate
-          ? `(${templateLang.toUpperCase()} Custom Format)`
+          ? `(${templateLang.toUpperCase()} ${bodyOnlyMode ? 'Body Fit' : 'Custom Format'})`
           : '';
       }
     });
@@ -1464,6 +1477,7 @@
       starterTemplate = '';
       templateLang = '';
       testDriver = '';
+      bodyOnlyMode = false;
       renderTemplateUI();
       arenaStatus.textContent = '✅ Starter format cleared — AIs full standalone program likhenge.';
     });
@@ -1664,6 +1678,73 @@
       return raw.trim();
     }
 
+    function getTemplateFunctionName(tmpl) {
+      if (!tmpl) return '';
+      const stripped = tmpl.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
+      const matches = [...stripped.matchAll(/\b([A-Za-z_]\w*)\s*\([^()]*\)\s*(?:\{|:)/g)];
+      const skip = new Set(['if', 'for', 'while', 'switch', 'catch', 'class', 'struct']);
+      for (let i = matches.length - 1; i >= 0; i--) {
+        if (!skip.has(matches[i][1])) return matches[i][1];
+      }
+      return '';
+    }
+
+    function dedentCode(text) {
+      const lines = String(text || '').replace(/\r\n/g, '\n').split('\n');
+      while (lines.length && !lines[0].trim()) lines.shift();
+      while (lines.length && !lines[lines.length - 1].trim()) lines.pop();
+      let minIndent = Infinity;
+      for (const l of lines) {
+        if (!l.trim()) continue;
+        const m = l.match(/^[ \t]*/);
+        if (m) minIndent = Math.min(minIndent, m[0].length);
+      }
+      if (!isFinite(minIndent) || minIndent === 0) return lines.join('\n');
+      return lines.map(l => (l.trim() ? l.slice(minIndent) : '')).join('\n');
+    }
+
+    function extractFunctionBody(lang, code, tmpl) {
+      if (!code || !tmpl) return code;
+      const fnName = getTemplateFunctionName(tmpl);
+      if (lang === 'python') {
+        const lines = code.replace(/\r\n/g, '\n').split('\n');
+        const idx = lines.findIndex(l => /^\s*def\s+\w+\s*\(/.test(l));
+        if (idx !== -1 && lines.slice(0, idx).every(l => !l.trim() || /^\s*#/.test(l))) {
+          return dedentCode(lines.slice(idx + 1).join('\n'));
+        }
+        return code;
+      }
+      // Match single outer function wrapper if nothing precedes it except comments
+      const sigRx = fnName
+        ? new RegExp('^((?:\\s*(?:\\/\\*[\\s\\S]*?\\*\\/|\\/\\/[^\\n]*))*)\\s*[\\w:<>*&\\s\\[\\],]+\\b' + fnName + '\\s*\\([^)]*\\)\\s*(?:const\\s*)?\\{')
+        : /^((?:\s*(?:\/\*[\s\S]*?\*\/|\/\/[^\n]*))*)\s*[\w:<>*&\s\[\],]+\b[A-Za-z_]\w*\s*\([^)]*\)\s*(?:const\s*)?\{/;
+      const m = code.match(sigRx);
+      if (!m) return code;
+      const openIdx = code.indexOf('{', m[1] ? m[1].length : 0);
+      if (openIdx === -1) return code;
+      let depth = 0, inS = false, inD = false, inLC = false, inBC = false, closeIdx = -1;
+      for (let i = openIdx; i < code.length; i++) {
+        const ch = code[i], nx = code[i + 1];
+        if (inLC) { if (ch === '\n') inLC = false; continue; }
+        if (inBC) { if (ch === '*' && nx === '/') { inBC = false; i++; } continue; }
+        if (inS) { if (ch === '\\') { i++; continue; } if (ch === "'") inS = false; continue; }
+        if (inD) { if (ch === '\\') { i++; continue; } if (ch === '"') inD = false; continue; }
+        if (ch === '/' && nx === '/') { inLC = true; i++; continue; }
+        if (ch === '/' && nx === '*') { inBC = true; i++; continue; }
+        if (ch === "'") { inS = true; continue; }
+        if (ch === '"') { inD = true; continue; }
+        if (ch === '{') depth++;
+        else if (ch === '}') {
+          depth--;
+          if (depth === 0) { closeIdx = i; break; }
+        }
+      }
+      if (closeIdx !== -1 && !code.slice(closeIdx + 1).trim()) {
+        return dedentCode(code.slice(openIdx + 1, closeIdx));
+      }
+      return code;
+    }
+
     function cleanTemplateSolution(lang, code) {
       if (!code || !starterTemplate) return code;
       let out = code;
@@ -1677,7 +1758,11 @@
           out = out.replace(/(?:typedef\s+)?struct\s+TreeNode\s*\{[\s\S]*?\}\s*(?:TreeNode\s*)?;/g, '');
         }
       }
-      return out.replace(/^\s*\n+/, '').trim();
+      out = out.replace(/^\s*\n+/, '').trim();
+      if (bodyOnlyMode) {
+        out = extractFunctionBody(lang, out, starterTemplate);
+      }
+      return out.trim();
     }
 
     async function runWithAnyFastAI(prompt) {
@@ -1759,36 +1844,40 @@
 
       const prompt = `Analyze this coding problem${hasImgs ? ' from the provided screenshot(s)' : ''} and extract:
 ${multiImgHint}1. Complete exact problem statement, constraints, and examples under "problem_text".
-2. Exact starter solution format / function or class stub (e.g. from the right-hand code editor panel in LeetCode/HackerRank/GFG) under "starter_template".
-3. Clean standardized stdin/stdout format under "io_contract".
-4. Test cases (all sample examples from the problem + 1 edge test case) under "test_cases".
-5. If "starter_template" is non-empty, generate a complete runnable ${targetLangLabel} harness under "test_driver" that parses stdin per "io_contract", calls the function/method from "starter_template", and prints ONLY the expected stdout.
+2. Detect the editor's active language if visibly shown (e.g., HackerRank/LeetCode dropdown "C++23" -> "cpp", "C" -> "c", "Python 3" -> "python", "Java" -> "java", "JavaScript" -> "javascript") under "detected_lang" (or "" if not visible).
+3. Detect existing boilerplate / starter template from the code editor panel under "starter_template" and classify "boilerplate_mode".
+4. Clean standardized stdin/stdout format under "io_contract".
+5. Test cases (all sample examples from the problem + 1 edge test case) under "test_cases".
+6. If "starter_template" is non-empty, generate a complete runnable harness under "test_driver" that parses stdin per "io_contract", calls the function/method from "starter_template", and prints ONLY the expected stdout.
 
 ${q && !hasImgs ? `PROBLEM TEXT:\n${q}\n` : (q ? `ADDITIONAL USER NOTE:\n${q}\n` : '')}
-TARGET LANGUAGE: ${targetLangLabel}
+FALLBACK TARGET LANGUAGE (if no editor language is shown): ${targetLangLabel}
 
 CRITICAL RULES:
-1. "starter_template":
-   - If the screenshot or problem provides a starter function/class signature (e.g. \`int singleNumber(int* nums, int numsSize) {\\n    \\n}\` or \`class Solution { ... };\`), extract it in ${targetLangLabel}.
-   - If it is already shown in ${targetLangLabel}, preserve the EXACT function name, return type, and parameter names/types verbatim!
-   - If NO starter format/function stub exists anywhere (e.g., Codeforces/CodeChef stdin-only problem), set "starter_template": "" and "test_driver": "".
+1. "detected_lang" & "starter_template" & "boilerplate_mode":
+   - Look closely at the code editor on the right side!
+   - If the screenshot shows locked/folded headers & main (like \`> #include <bits/stdc++.h>...\`, \`/* Complete the 'minMoves' function below */\`, \`int minMoves(vector<int> arr) { }\`, \`> int main()\`), set:
+     * "detected_lang": exact language code matching the editor (e.g. "cpp", "c", "python", "java", "javascript")
+     * "boilerplate_mode": "body_only" (meaning the user only fills INSIDE the editable function's { ... })
+     * "starter_template": ONLY the editable function stub (e.g. \`int minMoves(vector<int> arr) {\\n    \\n}\`) — DO NOT include folded \`#include\` or folded \`int main()\`!
+   - If the screenshot shows a LeetCode-style signature/class stub without locked main(), set "boilerplate_mode": "signature" and extract the exact starter stub.
+   - If NO starter format/function stub exists anywhere (e.g., Codeforces/CodeChef stdin-only problem), set "starter_template": "", "boilerplate_mode": "", "test_driver": "".
 2. "io_contract" & "test_cases":
-   - Convert LeetCode-style inputs (like \`nums = [2,2,3,2]\`) into clean whitespace/newline-separated stdin (e.g., line 1: \`4\`, line 2: \`2 2 3 2\`) and exact expected stdout (e.g., \`3\`).
-   - Include EVERY example from the problem plus 1 edge case if safe.
+   - Match sample stdin/stdout exactly (for HackerRank array input like \`8\\n1\\n1...\` keep that exact stdin format; for LeetCode \`nums = [2,2,3,2]\` convert to \`4\\n2 2 3 2\`).
+   - Include EVERY sample case from the problem plus 1 edge case if safe.
 3. "test_driver" (ONLY when "starter_template" is non-empty, otherwise ""):
-   - MUST be a complete compilable ${targetLangLabel} program containing the exact placeholder line \`${marker}\` at global/class scope BEFORE main/execution, where the user's filled \`starter_template\` will be pasted directly.
-   - Include all needed standard headers (e.g. stdio.h, stdlib.h, string.h, stdbool.h, limits.h, math.h for C; bits/stdc++.h + using namespace std; for C++; typing imports for Python; java.util.* + public class prog with \`${marker}\` outside prog for Java).
-   - Define any platform structs referenced by the signature (such as \`struct ListNode\` or \`struct TreeNode\`) BEFORE \`${marker}\`.
-   - Its main() MUST read stdin matching "io_contract", invoke the exact starter function/class method, and print ONLY the expected result matching "test_cases".
+   - Write it in the EFFECTIVE language ("detected_lang" if non-empty, else ${targetLangLabel}). Use marker \`// {{USER_SOLUTION}}\` (or \`# {{USER_SOLUTION}}\` for python) BEFORE main/execution, include needed headers, define platform structs before marker, read stdin, invoke starter function, print exact stdout.
 4. Respond ONLY with valid JSON:
 {
   "problem_text": "Full extracted problem description, constraints, and examples",
-  "starter_template": "Exact starter signature/stub in ${targetLangLabel}, or empty string",
+  "detected_lang": "c | cpp | python | java | javascript | empty string",
+  "boilerplate_mode": "body_only | signature | empty string",
+  "starter_template": "Exact editable starter function/class stub, or empty string",
   "io_contract": "Exact 2-line specification of stdin format and stdout format",
   "test_cases": [
     { "stdin": "...", "expected": "..." }
   ],
-  "test_driver": "Complete ${targetLangLabel} driver containing ${marker}, or empty string"
+  "test_driver": "Complete runnable driver containing {{USER_SOLUTION}} marker, or empty string"
 }`;
 
       const res = hasImgs
@@ -1798,8 +1887,14 @@ CRITICAL RULES:
       if (parsed.problem_text && parsed.problem_text.trim() && (!q || hasImgs)) {
         questionBox.value = parsed.problem_text.trim();
       }
+      const detLang = String(parsed.detected_lang || '').trim().toLowerCase();
+      if (hasImgs && ['c', 'cpp', 'python', 'java', 'javascript'].includes(detLang)) {
+        syncLangUI(detLang);
+      }
+      const effectiveLang = langSelect.value;
       starterTemplate = String(parsed.starter_template ?? '').trim();
-      templateLang = starterTemplate ? targetLang : '';
+      templateLang = starterTemplate ? effectiveLang : '';
+      bodyOnlyMode = starterTemplate ? (String(parsed.boilerplate_mode || '').trim() === 'body_only') : false;
       testDriver = starterTemplate ? String(parsed.test_driver ?? '').trim() : '';
       ioContract = parsed.io_contract || '';
       const arr = Array.isArray(parsed.test_cases) ? parsed.test_cases : [];
@@ -1809,7 +1904,7 @@ CRITICAL RULES:
       })).filter(tc => tc.expected !== '');
       renderTemplateUI();
       ioFormatNote.textContent = starterTemplate
-        ? `🧩 Format Mode (${targetLang.toUpperCase()}): ${ioContract || 'Auto-wrapped test driver active'}`
+        ? `🧩 ${bodyOnlyMode ? 'Boilerplate { } Body Fit' : 'Format Mode'} (${effectiveLang.toUpperCase()}): ${ioContract || 'Auto-wrapped test driver active'}`
         : (ioContract ? `📐 Format: ${ioContract}` : 'Extracted test cases ready.');
       imagesDirty = false;
       renderTestCases();
@@ -2074,7 +2169,25 @@ Respond ONLY with valid JSON:
       if ((lang === 'c' || lang === 'cpp') && /\bint\s+main\s*\(/.test(userCode)) return userCode;
       if (lang === 'java' && /\bpublic\s+static\s+void\s+main\s*\(/.test(userCode)) return userCode;
 
-      let body = userCode;
+      let body = userCode.trim();
+      const fnName = getTemplateFunctionName(starterTemplate);
+      const hasFnHeader = fnName && new RegExp('\\b' + fnName + '\\s*\\([^)]*\\)\\s*(?:\\{|:)').test(body);
+
+      // If userCode is body-only (fits inside { ... }), reconstruct full function from starterTemplate
+      if (!hasFnHeader) {
+        if (lang === 'python') {
+          const defLine = starterTemplate.split('\n').find(l => /^\s*def\s+/.test(l)) || starterTemplate;
+          const indented = body.split('\n').map(l => '    ' + l).join('\n');
+          body = `${defLine}\n${indented}`;
+        } else {
+          const lastClose = starterTemplate.lastIndexOf('}');
+          const prevOpen = starterTemplate.lastIndexOf('{', lastClose);
+          if (prevOpen !== -1 && lastClose > prevOpen) {
+            body = `${starterTemplate.slice(0, prevOpen + 1)}\n${body}\n${starterTemplate.slice(lastClose)}`;
+          }
+        }
+      }
+
       let extraIncludes = '';
       if (lang === 'c' || lang === 'cpp') {
         const stdHeaders = lang === 'c'
@@ -2170,7 +2283,9 @@ Respond ONLY with valid JSON:
       setArenaProgress(50, `🔄 ${entry.name} is rethinking & checking its mistake...`);
 
       const templateTaskNote = starterTemplate
-        ? `2. Fix the bug while strictly keeping ONLY this starter solution format (DO NOT include #include lines, using namespace std;, main(), scanf/cin, or printf/cout; preserve exact function/class signature):\n\`\`\`${lang}\n${starterTemplate}\n\`\`\``
+        ? (bodyOnlyMode
+          ? `2. Fix the bug by outputting ONLY the statements that fit INSIDE the { ... } body of:\n\`\`\`${lang}\n${starterTemplate}\n\`\`\`\n(DO NOT repeat the outer function signature, DO NOT add helper functions outside { }, DO NOT write #include, using namespace std;, main(), scanf/cin, or printf/cout; return the answer).`
+          : `2. Fix the bug while strictly keeping ONLY this starter solution format (DO NOT include #include lines, using namespace std;, main(), scanf/cin, or printf/cout; preserve exact function/class signature):\n\`\`\`${lang}\n${starterTemplate}\n\`\`\``)
         : `2. Fix the bug and write a COMPLETE, standalone, compilable ${langLabel} program (with main() reading from stdin and printing ONLY the answer to stdout).`;
 
       const rethinkPrompt = `You are a Codeforces Grandmaster competitive programmer. Your previous ${langLabel} solution failed test cases or needs fixing.
@@ -2353,8 +2468,31 @@ Respond ONLY with valid JSON:
         const tmplRules = lang === 'c'
           ? 'Use strict standard C (C11/C17). Standard headers (<stdio.h>, <stdlib.h>, <string.h>, <stdbool.h>, <limits.h>, <math.h>) are already included by the judge.'
           : lang === 'cpp'
-            ? 'Use modern C++17 (standard headers & std namespace are already available).'
+            ? 'Use modern C++17 (<bits/stdc++.h> & using namespace std; are already locked above).'
             : `Use clean standard ${lang}.`;
+
+        if (bodyOnlyMode) {
+          return `You are a Codeforces Grandmaster & ICPC World Finalist competitive programmer.
+The online judge ALREADY has #include headers, the outer function signature, and main() LOCKED in the editor.
+Solve this problem in ${lang.toUpperCase()} with optimal time and space complexity by writing ONLY the code that fits INSIDE the { ... } body of the starter function below.
+
+PROBLEM:
+${question}
+
+LOCKED STARTER FUNCTION TO FILL INSIDE { ... }:
+\`\`\`${lang}
+${starterTemplate}
+\`\`\`
+
+STRICT BODY-ONLY RULES:
+1. ${tmplRules}
+2. Output ONLY the statements that go INSIDE the { ... } body of that function (so the user can paste directly inside the braces!).
+3. DO NOT repeat the outer function signature (${getTemplateFunctionName(starterTemplate) || 'function'} header) or outer { } braces.
+4. DO NOT define helper functions outside/above! Put ALL logic inside the body (use inline loops or local C++ lambdas if needed).
+5. NEVER write #include lines, using namespace std;, main(), scanf/cin/input, or printf/cout/print. Just compute and \`return\` the result.
+6. Handle all edge cases (n=0, n=1, integer overflow using long long).
+7. Output ONLY ONE code block (\`\`\`${lang} ... \`\`\`).`;
+        }
 
         return `You are a Codeforces Grandmaster & ICPC World Finalist competitive programmer.
 Solve this problem in ${lang.toUpperCase()} with optimal time and space complexity by COMPLETING the exact starter solution format below.
@@ -3231,11 +3369,15 @@ Respond ONLY with valid JSON:
         switchTab('arena');
         const probText = String(inc.problem_text || '').trim();
         if (probText) questionBox.value = probText;
-        if (inc.codingLang && ['c', 'cpp', 'python', 'java', 'javascript'].includes(inc.codingLang)) {
-          syncLangUI(inc.codingLang);
+        const useLang = (inc.detected_lang && ['c', 'cpp', 'python', 'java', 'javascript'].includes(inc.detected_lang))
+          ? inc.detected_lang
+          : inc.codingLang;
+        if (useLang && ['c', 'cpp', 'python', 'java', 'javascript'].includes(useLang)) {
+          syncLangUI(useLang);
         }
         starterTemplate = String(inc.starter_template || '').trim();
         templateLang = starterTemplate ? langSelect.value : '';
+        bodyOnlyMode = starterTemplate ? (String(inc.boilerplate_mode || '').trim() === 'body_only') : false;
         testDriver = starterTemplate ? String(inc.test_driver || '').trim() : '';
         ioContract = String(inc.io_contract || '');
         const arr = Array.isArray(inc.test_cases) ? inc.test_cases : [];
