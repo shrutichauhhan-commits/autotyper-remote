@@ -1351,12 +1351,14 @@
         const st = JSON.parse(fileObj.content);
         if (force || st.updatedAt !== lastSeenUpdated) {
           lastSeenUpdated = st.updatedAt;
-          setKeyboardPill(!!st.enabled);
+          const ageMs = st.updatedAt ? (Date.now() - Date.parse(st.updatedAt)) : Infinity;
+          const activeEnabled = force ? (!!st.enabled && ageMs < 5 * 60 * 1000) : !!st.enabled;
+          setKeyboardPill(activeEnabled);
           if (typeof st.text === 'string' && document.activeElement !== codeBox && (!codeBox.value || force)) {
             codeBox.value = st.text;
             updateCharCount();
           }
-          syncStatus.textContent = st.enabled ? '🟢 Connected & Active' : '🟢 Connected (Idle)';
+          syncStatus.textContent = activeEnabled ? '🟢 Connected & Active' : '🟢 Connected (Idle - Default OFF)';
         }
       } catch (e) {}
     }
