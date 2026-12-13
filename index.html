@@ -1057,15 +1057,24 @@
 
         <div class="section-box">
           <div class="section-title">
-            <span>3. Detected Project Files (<span id="projFileCount">0</span>)</span>
+            <span>3. Files &amp; GitHub Server Sync (<span id="projFileCount">0</span>)</span>
             <div style="display:flex; gap:5px; flex-wrap:wrap;">
               <button class="btn-sec btn-sm" id="projAddFileBtn" type="button" style="padding:2px 7px; font-size:11px;">+ File</button>
               <button class="btn-gold btn-sm" id="projDownloadZipBtn" type="button" style="padding:2px 7px; font-size:11px;" title="Saari files & folders ki real .zip download karo">📦 Download .ZIP</button>
-              <button class="btn-primary btn-sm" id="projPushGithubBtn" type="button" style="padding:2px 7px; font-size:11px;" title="Private GitHub repo banakar sabhi files upload karo">🐙 GitHub Repo</button>
+              <button class="btn-primary btn-sm" id="projPushGithubBtn" type="button" style="padding:2px 7px; font-size:11px;" title="GitHub server folder me sync karo">🐙 Sync GitHub</button>
               <button class="btn-green btn-sm" id="projExportDiskBtn" type="button" style="padding:2px 7px; font-size:11px;" title="PC ke kisi folder me real files save karo">📂 Save Folder</button>
               <button class="btn-red btn-sm" id="projClearProjBtn" type="button" style="padding:2px 7px; font-size:11px;">🧹 Reset</button>
             </div>
           </div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center; background:var(--code-bg); border:1px solid var(--border); border-radius:7px; padding:6px 8px;">
+            <input type="text" id="projGhRepo" value="cloned-ide-projects" style="flex:1; min-width:110px; padding:4px 7px; font-size:11px;" title="GitHub Repo Name" placeholder="Repo name" />
+            <span style="color:var(--muted); font-size:12px;">/</span>
+            <input type="text" id="projGhFolder" value="project-1" style="flex:1; min-width:90px; padding:4px 7px; font-size:11px;" title="GitHub Folder Name" placeholder="Folder name" />
+            <label style="display:inline-flex; align-items:center; gap:4px; font-size:11px; color:var(--muted); cursor:pointer; white-space:nowrap;">
+              <input type="checkbox" id="projAutoGhSync" style="width:auto; margin:0;" checked /> Auto-Sync
+            </label>
+          </div>
+          <div id="projGhLinkBar" style="font-size:11px; color:var(--muted); display:none;"></div>
           <div class="file-tree" id="projFileTree"></div>
         </div>
       </aside>
@@ -1420,26 +1429,40 @@
         id: 'gemini',
         name: 'Gemini Flash',
         badge: 'Google Free',
-        run: async (prompt, images = []) => {
+        run: async (prompt, images = [], jsonMode = false) => {
           const key = getKey('gemini');
           if (!key) throw new Error('Gemini API Key missing (⚙️ Setup)');
-          const models = ['gemini-flash-latest', 'gemini-flash-lite-latest', 'gemini-3.1-flash-lite-preview'];
+          const models = jsonMode
+            ? ['gemini-3.1-flash-lite-preview', 'gemini-flash-lite-latest', 'gemini-flash-latest']
+            : ['gemini-flash-latest', 'gemini-flash-lite-latest', 'gemini-3.1-flash-lite-preview'];
           const parts = [
             ...(images || []).map(img => ({ inline_data: { mime_type: img.mimeType, data: img.base64 } })),
             { text: prompt }
           ];
+          const genCfg = jsonMode
+            ? { temperature: 0.1, responseMimeType: 'application/json' }
+            : { temperature: 0.1 };
           let lastErr = 'Gemini failed';
           for (const m of models) {
-            const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(key)}`, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ contents: [{ role: 'user', parts }], generationConfig: { temperature: 0.1 } })
-            });
-            const d = await r.json().catch(() => ({}));
-            if (r.ok && d.candidates?.[0]?.content?.parts?.[0]?.text) {
-              return { text: d.candidates[0].content.parts[0].text, modelUsed: m };
+            const ctrl = new AbortController();
+            const timer = setTimeout(() => ctrl.abort(), 28000);
+            try {
+              const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(key)}`, {
+                method: 'POST',
+                signal: ctrl.signal,
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ contents: [{ role: 'user', parts }], generationConfig: genCfg })
+              });
+              const d = await r.json().catch(() => ({}));
+              if (r.ok && d.candidates?.[0]?.content?.parts?.[0]?.text) {
+                return { text: d.candidates[0].content.parts[0].text, modelUsed: m };
+              }
+              lastErr = d.error?.message || `HTTP ${r.status}`;
+            } catch (e) {
+              lastErr = e.name === 'AbortError' ? `${m} timed out (28s)` : e.message;
+            } finally {
+              clearTimeout(timer);
             }
-            lastErr = d.error?.message || `HTTP ${r.status}`;
           }
           throw new Error(lastErr);
         }
@@ -2032,11 +2055,11 @@
       throw new Error(lastErr || 'Koi bhi active API key configured nahi hai (⚙️ Setup check karo).');
     }
 
-    async function runVisionPrompt(prompt, images) {
+    async function runVisionPrompt(prompt, images, jsonMode = true) {
       let errors = [];
       if (getKey('gemini')) {
         try {
-          return await AI_DEFS.gemini.run(prompt, images);
+          return await AI_DEFS.gemini.run(prompt, images, jsonMode);
         } catch (e) { errors.push('Gemini: ' + e.message); }
       }
       const orKey = getKey('openrouter');
@@ -2053,7 +2076,7 @@
             'HTTP-Referer': window.location.origin,
             'X-Title': 'Multi-AI Coding Arena'
           },
-          body: JSON.stringify({ model: 'nvidia/nemotron-3.5-super-vl:free', messages: [{ role: 'user', content }], temperature: 0.1, max_tokens: 3000 })
+          body: JSON.stringify({ model: 'nvidia/nemotron-3.5-super-vl:free', messages: [{ role: 'user', content }], temperature: 0.1, max_tokens: 3500 })
         });
         const rawText = await r.text();
         let d = {};
@@ -3536,7 +3559,9 @@ Respond ONLY with valid JSON:
       files: 'arena_proj_files',
       folders: 'arena_proj_folders',
       task: 'arena_proj_task',
-      active: 'arena_proj_active'
+      active: 'arena_proj_active',
+      ghRepo: 'arena_proj_gh_repo',
+      ghFolder: 'arena_proj_gh_folder'
     };
 
     const projImgDropzone = document.getElementById('projImgDropzone');
@@ -3558,6 +3583,10 @@ Respond ONLY with valid JSON:
     const projSendFileBtn = document.getElementById('projSendFileBtn');
     const projCopyFileBtn = document.getElementById('projCopyFileBtn');
     const projCardsGrid = document.getElementById('projCardsGrid');
+    const projGhRepo = document.getElementById('projGhRepo');
+    const projGhFolder = document.getElementById('projGhFolder');
+    const projAutoGhSync = document.getElementById('projAutoGhSync');
+    const projGhLinkBar = document.getElementById('projGhLinkBar');
 
     document.querySelectorAll('#modelSelector .model-chip').forEach(chip => {
       projModelSelector.appendChild(chip.cloneNode(true));
@@ -3629,6 +3658,10 @@ Respond ONLY with valid JSON:
       } catch {}
       const t = localStorage.getItem(PROJ_STORE.task);
       if (t) projTaskBox.value = t;
+      const gr = localStorage.getItem(PROJ_STORE.ghRepo);
+      const gf = localStorage.getItem(PROJ_STORE.ghFolder);
+      if (gr) projGhRepo.value = gr;
+      if (gf) projGhFolder.value = gf;
       projActivePath = localStorage.getItem(PROJ_STORE.active) || (projFiles[0]?.path || '');
       if (projActivePath && projFiles.some(x => x.path === projActivePath)) {
         projOpenTabs = [projActivePath];
@@ -3640,8 +3673,13 @@ Respond ONLY with valid JSON:
       localStorage.setItem(PROJ_STORE.folders, JSON.stringify(projFolders));
       localStorage.setItem(PROJ_STORE.task, projTaskBox.value || '');
       localStorage.setItem(PROJ_STORE.active, projActivePath || '');
+      localStorage.setItem(PROJ_STORE.ghRepo, projGhRepo.value.trim() || 'cloned-ide-projects');
+      localStorage.setItem(PROJ_STORE.ghFolder, projGhFolder.value.trim() || 'project-1');
       if (typeof scheduleBridgeModeSync === 'function') scheduleBridgeModeSync();
     }
+
+    projGhRepo.addEventListener('input', saveProjectStorage);
+    projGhFolder.addEventListener('input', saveProjectStorage);
 
     projTaskBox.addEventListener('input', saveProjectStorage);
 
@@ -3954,14 +3992,15 @@ ${existingDesc}
 
 STRICT HIERARCHY & MULTI-IMAGE MERGE RULES:
 1. EXACT FOLDER HIERARCHY ("folders" + "files"):
-   - Carefully read the left Explorer sidebar ("FILES") indentation & chevron arrows (▾ expanded, ▸ collapsed) so every nested folder and file gets its EXACT relative path!
-   - Include ALL visible folders (even collapsed or empty folders like "_build/CMakeFiles", "_build/test", "test/bin", "bin", "src/include") in "folders".
-   - Include EVERY visible file in "files" under its EXACT parent folder path (for example: "_build/cmake_install.cmake", "_build/CMakeCache.txt", "_build/Makefile", "bin/person", "src/include/person.hpp", "src/person.cpp", "src/main.cpp", "test/CMakeLists.txt", "test/person.cpp", "test/person.json", ".gitignore", "build", "CMakeLists.txt", "input.json", "PROJECT_FILES_INSTRUCTIONS.md").
-   - Notice files with the same name in different folders (e.g. "src/person.cpp" vs "test/person.cpp", or "test/CMakeLists.txt" vs "CMakeLists.txt") MUST keep separate exact paths!
+   - Read horizontal indentation & chevron arrows (▾ expanded, ▸ collapsed) pixel-by-pixel!
+   - IMPORTANT INDENTATION RULE: In VS Code, if \`▾ include\` is expanded above \`person.hpp\` (indented deeper), and \`person.cpp\` + \`main.cpp\` below are aligned at the SAME column as \`include\`, then \`person.hpp\` is \`src/include/person.hpp\` while \`person.cpp\` and \`main.cpp\` are \`src/person.cpp\` and \`src/main.cpp\` (NOT inside \`include\`)!
+   - Similarly, files under \`▾ _build\` (\`cmake_install.cmake\`, \`CMakeCache.txt\`, \`Makefile\`) MUST keep their \`_build/\` prefix (\`_build/cmake_install.cmake\`, etc.), and files aligned at root column (\`.gitignore\`, \`build\`, \`CMakeLists.txt\`, \`input.json\`, \`PROJECT_FILES_INSTRUCTIONS.md\`) have NO folder prefix!
+   - Include ALL visible folders (even collapsed/empty ones like \`_build/CMakeFiles\`, \`_build/test\`, \`test/bin\`, \`bin\`, \`src/include\`) in "folders".
+   - Keep separate exact paths for same-named files in different folders (\`src/person.cpp\` vs \`test/person.cpp\`, \`test/CMakeLists.txt\` vs \`CMakeLists.txt\`).
 2. EXACT FILE CONTENT & PARTIAL SCROLL MERGING:
    - Match each open editor screenshot (from active tab + highlighted sidebar row) to its EXACT full path in "files".
-   - If multiple screenshots (and/or EXISTING WORKSPACE FILES) show DIFFERENT scrolled lines of the SAME file (e.g., lines 1-35 and lines 28-65), MERGE them cleanly in line order without duplicating overlapping lines!
-   - Copy visible code verbatim (exact includes, line structure, class/method signatures). DO NOT invent code for files whose editor isn't shown — set "has_visible_content": false and "content": "" for them!
+   - If multiple screenshots (and/or EXISTING WORKSPACE FILES) show DIFFERENT scrolled lines of the SAME file, MERGE them cleanly in line order without duplicating overlapping lines!
+   - Copy visible code verbatim. For files seen only in the sidebar tree whose editor isn't shown, set "has_visible_content": false and "content": "".
 3. TASK / INSTRUCTIONS: Summarize any visible instructions, README, or terminal text under "task_summary".
 
 Respond ONLY with valid JSON:
@@ -3978,13 +4017,17 @@ Respond ONLY with valid JSON:
 }`;
 
       try {
-        const res = await runVisionPrompt(prompt, projPastedImages);
+        const res = await runVisionPrompt(prompt, projPastedImages, true);
         const parsed = parseJsonSafe(res.text);
         const stats = mergeProjectFilesFromScan(parsed.files || [], parsed.task_summary || '', parsed.folders || []);
         projPastedImages = [];
         renderProjectImageThumbs();
-        setProjProgress(100, `✅ VS Code tree built! ${projFiles.length} files, ${projFolders.length} folders (${stats.createdCount} new, ${stats.updatedCount} updated).`);
-        setTimeout(() => setProjProgress(null), 2200);
+        let syncNote = '';
+        if (projAutoGhSync.checked && getKey('token')) {
+          syncNote = await syncProjectToGithubFolder(true);
+        }
+        setProjProgress(100, `✅ VS Code tree ready! ${projFiles.length} files, ${projFolders.length} folders (${stats.createdCount} new, ${stats.updatedCount} updated)${syncNote ? ' • ' + syncNote : ''}`);
+        setTimeout(() => setProjProgress(null), 2600);
       } catch (err) {
         setProjProgress(null, `❌ Scan failed: ${err.message}`);
       } finally {
@@ -4138,24 +4181,28 @@ Respond ONLY with valid JSON:
       setProjProgress(null, `📦 Downloaded ZIP (${projFiles.length} files & folders ready to extract)!`);
     });
 
-    document.getElementById('projPushGithubBtn').addEventListener('click', async () => {
+    async function syncProjectToGithubFolder(quiet = false) {
       const token = getKey('token');
       if (!token) {
-        setupModal.classList.add('open');
-        setProjProgress(null, '⚠️ GitHub repo banane ke liye ⚙️ Setup me GitHub Token daalo!');
-        return;
+        if (!quiet) {
+          setupModal.classList.add('open');
+          setProjProgress(null, '⚠️ GitHub server sync ke liye ⚙️ Setup me GitHub Token daalo!');
+        }
+        return '';
       }
-      if (projFiles.length === 0) {
-        setProjProgress(null, '⚠️ GitHub par push karne ke liye pehle files scan karo!');
-        return;
+      if (projFiles.length === 0 && projFolders.length === 0) {
+        if (!quiet) setProjProgress(null, '⚠️ Sync karne ke liye pehle screenshot scan karo ya files add karo!');
+        return '';
       }
-      const defaultName = `cloned-project-${Date.now().toString().slice(-5)}`;
-      const repoName = (prompt('GitHub Repo Name (private repo banega):', defaultName) || '').trim();
-      if (!repoName) return;
+
+      const repoName = normalizeProjectPath(projGhRepo.value) || 'cloned-ide-projects';
+      const folderName = normalizeProjectPath(projGhFolder.value) || 'project-1';
+      saveProjectStorage();
 
       const btn = document.getElementById('projPushGithubBtn');
       btn.disabled = true;
-      setProjProgress(20, `🐙 Creating private GitHub repo "${repoName}"...`);
+      if (!quiet) setProjProgress(25, `🐙 Syncing ${projFiles.length} files to GitHub ${repoName}/${folderName}...`);
+
       try {
         const hdrs = {
           'Authorization': `token ${token}`,
@@ -4165,47 +4212,113 @@ Respond ONLY with valid JSON:
         const uRes = await fetch('https://api.github.com/user', { headers: hdrs });
         const user = await uRes.json();
         if (!uRes.ok || !user.login) throw new Error(user.message || 'GitHub auth failed');
-
-        const cRes = await fetch('https://api.github.com/user/repos', {
-          method: 'POST',
-          headers: hdrs,
-          body: JSON.stringify({ name: repoName, private: true, auto_init: false, description: 'Cloned from IDE screenshots' })
-        });
-        const repoData = await cRes.json();
-        if (!cRes.ok && cRes.status !== 422) throw new Error(repoData.message || `HTTP ${cRes.status}`);
-
         const owner = user.login;
-        let done = 0;
-        for (const f of projFiles) {
-          const p = normalizeProjectPath(f.path);
-          if (!p) continue;
-          const b64 = btoa(unescape(encodeURIComponent(f.content || '')));
-          const getCur = await fetch(`https://api.github.com/repos/${owner}/${repoName}/contents/${p}`, { headers: hdrs });
-          const curJson = getCur.ok ? await getCur.json() : null;
-          const putBody = { message: `Add ${p}`, content: b64 };
-          if (curJson && curJson.sha) putBody.sha = curJson.sha;
-          const putRes = await fetch(`https://api.github.com/repos/${owner}/${repoName}/contents/${p}`, {
+
+        // Ensure private repo exists & is initialized
+        let rRes = await fetch(`https://api.github.com/repos/${owner}/${repoName}`, { headers: hdrs });
+        if (rRes.status === 404) {
+          const cRes = await fetch('https://api.github.com/user/repos', {
+            method: 'POST',
+            headers: hdrs,
+            body: JSON.stringify({ name: repoName, private: true, auto_init: true, description: 'Projects cloned from IDE screenshots' })
+          });
+          if (!cRes.ok) {
+            const cj = await cRes.json().catch(() => ({}));
+            throw new Error(cj.message || `Repo create HTTP ${cRes.status}`);
+          }
+          await new Promise(x => setTimeout(x, 900));
+          rRes = await fetch(`https://api.github.com/repos/${owner}/${repoName}`, { headers: hdrs });
+        }
+        const repoJson = await rRes.json();
+        const branch = repoJson.default_branch || 'main';
+
+        let refRes = await fetch(`https://api.github.com/repos/${owner}/${repoName}/git/ref/heads/${branch}`, { headers: hdrs });
+        if (refRes.status === 404 || refRes.status === 409) {
+          await fetch(`https://api.github.com/repos/${owner}/${repoName}/contents/README.md`, {
             method: 'PUT',
             headers: hdrs,
-            body: JSON.stringify(putBody)
+            body: JSON.stringify({ message: 'Initialize repo', content: btoa('# Cloned Projects\n') })
           });
-          if (!putRes.ok) {
-            const errJ = await putRes.json().catch(() => ({}));
-            throw new Error(`${p}: ${errJ.message || putRes.status}`);
-          }
-          done++;
-          setProjProgress(20 + Math.round((done / projFiles.length) * 80), `🐙 Uploading ${done}/${projFiles.length}: ${p}`);
+          await new Promise(x => setTimeout(x, 600));
+          refRes = await fetch(`https://api.github.com/repos/${owner}/${repoName}/git/ref/heads/${branch}`, { headers: hdrs });
         }
-        const repoUrl = `https://github.com/${owner}/${repoName}`;
-        setProjProgress(100, `✅ Pushed ${done} files to ${repoUrl}`);
-        alert(`✅ Private GitHub Repo Ready!\n\nRepo: ${repoUrl}\n\n(Ya aap "📦 Download .ZIP" se seedha ZIP download kar sakte ho!)`);
-        setTimeout(() => setProjProgress(null), 2500);
+        const refJson = await refRes.json();
+        const headSha = refJson.object?.sha;
+        if (!headSha) throw new Error('Could not read GitHub branch HEAD');
+
+        const commitRes = await fetch(`https://api.github.com/repos/${owner}/${repoName}/git/commits/${headSha}`, { headers: hdrs });
+        const commitJson = await commitRes.json();
+        const baseTreeSha = commitJson.tree?.sha;
+
+        // Build single atomic Git tree for all files + empty folders (.gitkeep)
+        const treeItems = [];
+        const addedPaths = new Set();
+        for (const f of projFiles) {
+          const rel = normalizeProjectPath(f.path);
+          if (!rel) continue;
+          const full = `${folderName}/${rel}`;
+          if (addedPaths.has(full)) continue;
+          addedPaths.add(full);
+          treeItems.push({ path: full, mode: '100644', type: 'blob', content: f.content || '' });
+        }
+        for (const fp of projFolders) {
+          const relF = normalizeProjectPath(fp);
+          if (!relF) continue;
+          const hasChild = projFiles.some(f => normalizeProjectPath(f.path).startsWith(relF + '/'));
+          if (!hasChild) {
+            const keepPath = `${folderName}/${relF}/.gitkeep`;
+            if (!addedPaths.has(keepPath)) {
+              addedPaths.add(keepPath);
+              treeItems.push({ path: keepPath, mode: '100644', type: 'blob', content: '' });
+            }
+          }
+        }
+
+        const tRes = await fetch(`https://api.github.com/repos/${owner}/${repoName}/git/trees`, {
+          method: 'POST',
+          headers: hdrs,
+          body: JSON.stringify({ base_tree: baseTreeSha, tree: treeItems })
+        });
+        const tJson = await tRes.json();
+        if (!tRes.ok || !tJson.sha) throw new Error(tJson.message || 'Git tree create failed');
+
+        const ncRes = await fetch(`https://api.github.com/repos/${owner}/${repoName}/git/commits`, {
+          method: 'POST',
+          headers: hdrs,
+          body: JSON.stringify({
+            message: `Sync ${folderName} (${projFiles.length} files)`,
+            tree: tJson.sha,
+            parents: [headSha]
+          })
+        });
+        const ncJson = await ncRes.json();
+        if (!ncRes.ok || !ncJson.sha) throw new Error(ncJson.message || 'Commit failed');
+
+        const upRef = await fetch(`https://api.github.com/repos/${owner}/${repoName}/git/refs/heads/${branch}`, {
+          method: 'PATCH',
+          headers: hdrs,
+          body: JSON.stringify({ sha: ncJson.sha })
+        });
+        if (!upRef.ok) throw new Error('Branch ref update failed');
+
+        const folderUrl = `https://github.com/${owner}/${repoName}/tree/${branch}/${folderName}`;
+        const zipUrl = `https://github.com/${owner}/${repoName}/archive/refs/heads/${branch}.zip`;
+        projGhLinkBar.style.display = 'block';
+        projGhLinkBar.innerHTML = `✅ GitHub Synced: <a href="${folderUrl}" target="_blank" style="color:#60a5fa; text-decoration:underline;">${escHtml(owner)}/${escHtml(repoName)}/${escHtml(folderName)}</a> &nbsp;|&nbsp; <a href="${zipUrl}" target="_blank" style="color:#4ade80; text-decoration:underline;">📦 GitHub ZIP</a>`;
+        if (!quiet) {
+          setProjProgress(100, `✅ Synced ${projFiles.length} files to GitHub folder!`);
+          setTimeout(() => setProjProgress(null), 2500);
+        }
+        return '🐙 Synced to GitHub!';
       } catch (err) {
-        setProjProgress(null, `❌ GitHub Push failed: ${err.message}`);
+        if (!quiet) setProjProgress(null, `❌ GitHub sync error: ${err.message}`);
+        return `⚠️ GitHub sync: ${err.message}`;
       } finally {
         btn.disabled = false;
       }
-    });
+    }
+
+    document.getElementById('projPushGithubBtn').addEventListener('click', () => syncProjectToGithubFolder(false));
 
     document.getElementById('projExportDiskBtn').addEventListener('click', async () => {
       if (projFiles.length === 0) {
@@ -4310,6 +4423,7 @@ STRICT RULES:
       });
       selectProjectFile(firstPath || projActivePath);
       setProjProgress(null, `📥 Applied ${filesList.length} AI file(s) into Project Explorer!`);
+      if (projAutoGhSync.checked && getKey('token')) syncProjectToGithubFolder(true);
     }
 
     function renderProjectCards() {
