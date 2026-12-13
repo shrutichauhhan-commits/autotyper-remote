@@ -3639,17 +3639,17 @@ Respond ONLY with valid JSON:
       }
     }
 
-    function saveProjectStorage() {
+    function saveProjectStorage(syncBridge = true) {
       localStorage.setItem(PROJ_STORE.files, JSON.stringify(projFiles));
       localStorage.setItem(PROJ_STORE.folders, JSON.stringify(projFolders));
       localStorage.setItem(PROJ_STORE.active, projActivePath || '');
       localStorage.setItem(PROJ_STORE.ghRepo, projGhRepo.value.trim() || 'cloned-ide-projects');
       localStorage.setItem(PROJ_STORE.ghFolder, projGhFolder.value.trim() || 'project-1');
-      if (typeof scheduleBridgeModeSync === 'function') scheduleBridgeModeSync();
+      if (syncBridge && typeof scheduleBridgeModeSync === 'function') scheduleBridgeModeSync();
     }
 
-    projGhRepo.addEventListener('input', saveProjectStorage);
-    projGhFolder.addEventListener('input', saveProjectStorage);
+    projGhRepo.addEventListener('input', () => saveProjectStorage(true));
+    projGhFolder.addEventListener('input', () => saveProjectStorage(true));
 
     function renderProjectImageThumbs() {
       const hasImgs = projPastedImages.length > 0;
@@ -3753,7 +3753,7 @@ Respond ONLY with valid JSON:
       });
     }
 
-    function selectProjectFile(path) {
+    function selectProjectFile(path, syncBridge = true) {
       projActivePath = path;
       const f = projFiles.find(x => x.path === path);
       if (!f) {
@@ -3770,7 +3770,7 @@ Respond ONLY with valid JSON:
       }
       updateLineNumbers();
       renderEditorTabs();
-      saveProjectStorage();
+      saveProjectStorage(syncBridge);
       renderProjectTree();
     }
 
@@ -4354,9 +4354,6 @@ Respond ONLY with valid JSON:
       setProjProgress(null, '📦 Downloaded project .ZIP');
     });
 
-    loadProjectStorage();
-    selectProjectFile(projActivePath);
-
     // =========================================================================
     // ACTIVE TELEGRAM MODE BRIDGE (Coding ON / Amazon Survey ON / OFF)
     // =========================================================================
@@ -4568,6 +4565,8 @@ Respond ONLY with valid JSON:
       el.addEventListener('change', scheduleBridgeModeSync);
     });
 
+    loadProjectStorage();
+    selectProjectFile(projActivePath, false);
     renderTgModeUI();
     if (activeTgMode !== 'off') {
       syncActiveTgMode();
