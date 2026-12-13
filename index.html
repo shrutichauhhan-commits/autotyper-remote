@@ -178,6 +178,56 @@
     textarea:focus, input:focus, select:focus { border-color: var(--accent); }
     .mono { font-family: "SF Mono", Consolas, Monaco, monospace; }
 
+    /* Live Clipboard Notes List */
+    .notes-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      overflow-y: auto;
+    }
+    .note-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .note-card:hover { border-color: rgba(59, 130, 246, 0.55); }
+    .note-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .note-badge {
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 10px;
+      background: rgba(59, 130, 246, 0.16);
+      color: #93c5fd;
+      border: 1px solid rgba(59, 130, 246, 0.35);
+    }
+    .note-body {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 11px;
+      font-size: 12px;
+      line-height: 1.45;
+      white-space: pre-wrap;
+      word-break: break-word;
+      max-height: 220px;
+      overflow-y: auto;
+      color: var(--text);
+      margin: 0;
+    }
+
     .model-grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
@@ -789,6 +839,7 @@
         <button class="tab-btn active" id="tabArenaBtn">🧠 Coding Solver</button>
         <button class="tab-btn" id="tabSurveyBtn">📋 Amazon Survey</button>
         <button class="tab-btn" id="tabProjectBtn">🗂️ AI Coding Round</button>
+        <button class="tab-btn" id="tabNotesBtn">📋 Live Notes</button>
         <button class="tab-btn" id="tabRemoteBtn">⌨️ Remote Keyboard</button>
       </div>
     </div>
@@ -1117,6 +1168,54 @@
     </div>
   </section>
 
+  <!-- VIEW 5: LIVE CLIPBOARD NOTES -->
+  <section class="view" id="notesView">
+    <div class="arena-layout">
+      <aside class="left-pane">
+        <div class="section-box">
+          <div class="section-title">
+            <span>📋 Live Clipboard Capture</span>
+            <span class="status-pill on" id="notesCapturePill" style="padding:3px 9px; font-size:11px;">● Live Capture: ON</span>
+          </div>
+          <div style="font-size:12px; color:var(--muted);">
+            PC par kahin bhi <strong>Ctrl+C</strong> karne par text/code automatically neeche ki list aur combined note me save hota rahega! (Yahan seedha <strong>Ctrl+V</strong> bhi kar sakte ho.)
+          </div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button class="btn-green btn-sm" id="notesToggleCaptureBtn" type="button" style="flex:1;">⏸️ Pause Auto-Save</button>
+            <button class="btn-sec btn-sm" id="notesPasteBtn" type="button">📋 Paste Clipboard</button>
+          </div>
+          <textarea id="notesManualInput" style="min-height:86px; resize:vertical;" placeholder="Manual note likho ya yahan paste karke '+ Save Note' dabao..."></textarea>
+          <button class="btn-primary btn-sm" id="notesAddBtn" type="button">+ Add to Notes List</button>
+        </div>
+
+        <div class="section-box">
+          <div class="section-title">
+            <span>🔍 Filter &amp; Export Notes</span>
+            <span id="notesCountBadge" style="text-transform:none; color:var(--accent);">0 notes</span>
+          </div>
+          <input type="text" id="notesSearchInput" placeholder="Search saved notes..." />
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button class="btn-sec btn-sm" id="notesCopyAllBtn" type="button" style="flex:1;">📋 Copy All</button>
+            <button class="btn-sec btn-sm" id="notesDownloadBtn" type="button" style="flex:1;">⬇️ Download .txt</button>
+            <button class="btn-red btn-sm" id="notesClearAllBtn" type="button">🗑️ Clear All</button>
+          </div>
+          <div style="font-size:11px; color:var(--muted); margin-top:2px;">📄 Combined Note Preview (All Items Merged):</div>
+          <textarea id="notesCombinedPreview" class="mono" readonly style="min-height:150px; resize:vertical; font-size:11px;" placeholder="Saved clipboard notes yahan ek saath combined note me dikhengi..."></textarea>
+        </div>
+      </aside>
+
+      <section class="right-pane">
+        <div class="leaderboard">
+          <div class="rank-pills">
+            <span style="font-size:13px; font-weight:700;">🗒️ Saved Clipboard Notes List</span>
+            <span id="notesSyncHint" style="font-size:12px; color:var(--muted);">Ctrl+C se live auto-save</span>
+          </div>
+        </div>
+        <div class="notes-list" id="notesList"></div>
+      </section>
+    </div>
+  </section>
+
   <!-- API KEYS & SETUP MODAL -->
   <div class="modal-backdrop" id="setupModal">
     <div class="modal-card">
@@ -1192,10 +1291,12 @@
     const tabArenaBtn = document.getElementById('tabArenaBtn');
     const tabSurveyBtn = document.getElementById('tabSurveyBtn');
     const tabProjectBtn = document.getElementById('tabProjectBtn');
+    const tabNotesBtn = document.getElementById('tabNotesBtn');
     const tabRemoteBtn = document.getElementById('tabRemoteBtn');
     const arenaView = document.getElementById('arenaView');
     const surveyView = document.getElementById('surveyView');
     const projectView = document.getElementById('projectView');
+    const notesView = document.getElementById('notesView');
     const remoteView = document.getElementById('remoteView');
     const setupModal = document.getElementById('setupModal');
 
@@ -1204,6 +1305,7 @@
         arena: [tabArenaBtn, arenaView],
         survey: [tabSurveyBtn, surveyView],
         project: [tabProjectBtn, projectView],
+        notes: [tabNotesBtn, notesView],
         remote: [tabRemoteBtn, remoteView]
       };
       for (const [k, [btn, el]] of Object.entries(views)) {
@@ -1215,6 +1317,7 @@
     tabArenaBtn.addEventListener('click', () => switchTab('arena'));
     tabSurveyBtn.addEventListener('click', () => switchTab('survey'));
     tabProjectBtn.addEventListener('click', () => switchTab('project'));
+    tabNotesBtn.addEventListener('click', () => switchTab('notes'));
     tabRemoteBtn.addEventListener('click', () => switchTab('remote'));
 
     document.getElementById('openSetupBtn').addEventListener('click', () => {
@@ -4562,6 +4665,7 @@ Respond ONLY with valid JSON:
         ws.onopen = () => {
           tgLocalWsConnected = true;
           renderTgBotStatus();
+          if (typeof renderLiveNotesCaptureUI === 'function') renderLiveNotesCaptureUI();
         };
         ws.onmessage = async (ev) => {
           try {
@@ -4574,6 +4678,10 @@ Respond ONLY with valid JSON:
               renderTgBotStatus();
             } else if (msg.type === 'arena_incoming_batch' && msg.payload) {
               await handleIncomingTelegramBatch(msg.payload);
+            } else if (msg.type === 'clipboard_note' && msg.note) {
+              addLiveNote(msg.note, false);
+            } else if (msg.type === 'live_notes_state' && msg.state) {
+              applyRemoteLiveNotes(msg.state);
             }
           } catch {}
         };
@@ -4581,6 +4689,7 @@ Respond ONLY with valid JSON:
           tgLocalWsConnected = false;
           tgLocalWs = null;
           renderTgBotStatus();
+          if (typeof renderLiveNotesCaptureUI === 'function') renderLiveNotesCaptureUI();
         };
         ws.onerror = () => {
           tgLocalWsConnected = false;
@@ -4618,6 +4727,11 @@ Respond ONLY with valid JSON:
           try { lastTgHeartbeat = JSON.parse(hbObj.content); } catch {}
         }
         renderTgBotStatus();
+
+        const notesObj = data.files && data.files['live-notes.json'];
+        if (notesObj && notesObj.content) {
+          try { applyRemoteLiveNotes(JSON.parse(notesObj.content)); } catch {}
+        }
 
         if (activeTgMode === 'off') return;
         const fileObj = data.files && data.files['arena-incoming.json'];
@@ -4659,6 +4773,312 @@ Respond ONLY with valid JSON:
       el.addEventListener('click', scheduleBridgeModeSync);
       el.addEventListener('change', scheduleBridgeModeSync);
     });
+
+    // =========================================================================
+    // LIVE CLIPBOARD NOTES (Ctrl+C PC Watcher + Browser Notes List + Gist Sync)
+    // =========================================================================
+    const NOTES_STORE = {
+      items: 'arena_live_clipboard_notes_v1',
+      paused: 'arena_live_notes_paused',
+      clearedAt: 'arena_live_notes_cleared_at',
+      deletedIds: 'arena_live_notes_deleted_ids'
+    };
+
+    const notesCapturePill = document.getElementById('notesCapturePill');
+    const notesToggleCaptureBtn = document.getElementById('notesToggleCaptureBtn');
+    const notesPasteBtn = document.getElementById('notesPasteBtn');
+    const notesManualInput = document.getElementById('notesManualInput');
+    const notesAddBtn = document.getElementById('notesAddBtn');
+    const notesSearchInput = document.getElementById('notesSearchInput');
+    const notesCopyAllBtn = document.getElementById('notesCopyAllBtn');
+    const notesDownloadBtn = document.getElementById('notesDownloadBtn');
+    const notesClearAllBtn = document.getElementById('notesClearAllBtn');
+    const notesCountBadge = document.getElementById('notesCountBadge');
+    const notesCombinedPreview = document.getElementById('notesCombinedPreview');
+    const notesListEl = document.getElementById('notesList');
+    const notesSyncHint = document.getElementById('notesSyncHint');
+
+    let liveNotes = [];
+    let liveNotesPaused = localStorage.getItem(NOTES_STORE.paused) === 'true';
+    let liveNotesClearedAt = Number(localStorage.getItem(NOTES_STORE.clearedAt) || 0);
+    let liveNotesDeletedIds = new Set();
+    let liveNotesSyncTimer = null;
+
+    function loadLiveNotesStorage() {
+      try {
+        const raw = localStorage.getItem(NOTES_STORE.items);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) liveNotes = parsed;
+        }
+        const delRaw = localStorage.getItem(NOTES_STORE.deletedIds);
+        if (delRaw) {
+          const delArr = JSON.parse(delRaw);
+          if (Array.isArray(delArr)) liveNotesDeletedIds = new Set(delArr);
+        }
+      } catch {}
+    }
+
+    function saveLiveNotesStorage() {
+      try {
+        localStorage.setItem(NOTES_STORE.items, JSON.stringify(liveNotes.slice(0, 200)));
+        localStorage.setItem(NOTES_STORE.paused, liveNotesPaused ? 'true' : 'false');
+        localStorage.setItem(NOTES_STORE.clearedAt, String(liveNotesClearedAt || 0));
+        localStorage.setItem(NOTES_STORE.deletedIds, JSON.stringify(Array.from(liveNotesDeletedIds).slice(-200)));
+      } catch {}
+    }
+
+    function renderLiveNotesCaptureUI() {
+      if (liveNotesPaused) {
+        notesCapturePill.textContent = '⏸️ Live Capture: PAUSED';
+        notesCapturePill.className = 'status-pill off';
+        notesToggleCaptureBtn.textContent = '▶️ Resume Auto-Save';
+        notesToggleCaptureBtn.className = 'btn-green btn-sm';
+      } else {
+        notesCapturePill.textContent = tgLocalWsConnected ? '● PC Live Capture: ON' : '● Live Capture: ON';
+        notesCapturePill.className = 'status-pill on';
+        notesToggleCaptureBtn.textContent = '⏸️ Pause Auto-Save';
+        notesToggleCaptureBtn.className = 'btn-sec btn-sm';
+      }
+    }
+
+    function renderLiveNotesList() {
+      renderLiveNotesCaptureUI();
+      const q = (notesSearchInput.value || '').trim().toLowerCase();
+      const filtered = q
+        ? liveNotes.filter(n => (n.text || '').toLowerCase().includes(q) || (n.source || '').toLowerCase().includes(q))
+        : liveNotes;
+
+      notesCountBadge.textContent = `${liveNotes.length} note${liveNotes.length === 1 ? '' : 's'}`;
+      notesCombinedPreview.value = filtered
+        .slice()
+        .reverse()
+        .map((n, i) => `[#${i + 1} • ${new Date(n.createdAt || Date.now()).toLocaleTimeString()}]\n${n.text}`)
+        .join('\n\n---\n\n');
+
+      notesListEl.innerHTML = '';
+      if (filtered.length === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'section-box';
+        empty.style.cssText = 'text-align:center; padding:36px 20px; color:var(--muted);';
+        empty.innerHTML = liveNotes.length === 0
+          ? `<div style="font-size:26px; margin-bottom:6px;">📋✨</div><div style="font-size:14px; font-weight:600; color:var(--text);">Abhi koi clipboard note save nahi hai</div><div style="font-size:12px; margin-top:4px;">PC par kahin bhi <strong>Ctrl+C</strong> karo — wo yahan list me automatically save hota jayega!</div>`
+          : `<div style="font-size:13px;">Search "${escHtml(q)}" ke liye koi note nahi mili.</div>`;
+        notesListEl.appendChild(empty);
+        return;
+      }
+
+      filtered.forEach((note, idx) => {
+        const card = document.createElement('div');
+        card.className = 'note-card';
+        const timeStr = note.createdAt ? new Date(note.createdAt).toLocaleTimeString() : '';
+        card.innerHTML = `
+          <div class="note-meta">
+            <div style="display:flex; align-items:center; gap:6px;">
+              <span style="font-weight:700; color:var(--text);">#${filtered.length - idx}</span>
+              <span class="note-badge">${escHtml(note.source || 'Ctrl+C PC')}</span>
+              <span>${escHtml(timeStr)}</span>
+            </div>
+            <div style="display:flex; gap:5px; flex-wrap:wrap;">
+              <button class="btn-sec btn-sm" type="button" data-ncopy="${escHtml(note.id)}" style="padding:3px 8px; font-size:11px;">📋 Copy</button>
+              <button class="btn-green btn-sm" type="button" data-nkb="${escHtml(note.id)}" style="padding:3px 8px; font-size:11px;">⌨️ Keyboard</button>
+              <button class="btn-red btn-sm" type="button" data-ndel="${escHtml(note.id)}" style="padding:3px 8px; font-size:11px;">🗑️</button>
+            </div>
+          </div>
+          <pre class="note-body mono">${escHtml(note.text || '')}</pre>
+        `;
+        notesListEl.appendChild(card);
+      });
+
+      notesListEl.querySelectorAll('[data-ncopy]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const item = liveNotes.find(x => x.id === btn.dataset.ncopy);
+          if (!item) return;
+          await navigator.clipboard.writeText(item.text || '').catch(() => {});
+          btn.textContent = '✅ Copied';
+          setTimeout(() => { btn.textContent = '📋 Copy'; }, 1000);
+        });
+      });
+
+      notesListEl.querySelectorAll('[data-nkb]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const item = liveNotes.find(x => x.id === btn.dataset.nkb);
+          if (item && item.text) pushKeyboardState(true, item.text);
+        });
+      });
+
+      notesListEl.querySelectorAll('[data-ndel]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const delId = btn.dataset.ndel;
+          liveNotesDeletedIds.add(delId);
+          liveNotes = liveNotes.filter(x => x.id !== delId);
+          saveLiveNotesStorage();
+          renderLiveNotesList();
+          sendWsNotesControl({ type: 'delete_live_note', id: delId });
+          scheduleLiveNotesGistSync();
+        });
+      });
+    }
+
+    function sendWsNotesControl(payload) {
+      try {
+        if (tgLocalWs && tgLocalWs.readyState === WebSocket.OPEN) {
+          tgLocalWs.send(JSON.stringify(payload));
+        }
+      } catch {}
+    }
+
+    async function syncLiveNotesToGist() {
+      const token = getKey('token');
+      const gistId = getKey('gist');
+      if (!token || !gistId) return;
+      try {
+        notesSyncHint.textContent = '⏳ Syncing notes...';
+        await fetch(`https://api.github.com/gists/${gistId}`, {
+          method: 'PATCH',
+          headers: {
+            'Authorization': `token ${token}`,
+            'Accept': 'application/vnd.github.v3+json',
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            files: {
+              'live-notes.json': {
+                content: JSON.stringify({
+                  notes: liveNotes.slice(0, 150),
+                  paused: liveNotesPaused,
+                  clearedAt: liveNotesClearedAt,
+                  updatedAt: new Date().toISOString()
+                })
+              }
+            }
+          })
+        });
+        notesSyncHint.textContent = `🟢 Synced (${liveNotes.length} notes)`;
+      } catch {}
+    }
+
+    function scheduleLiveNotesGistSync() {
+      clearTimeout(liveNotesSyncTimer);
+      liveNotesSyncTimer = setTimeout(syncLiveNotesToGist, 700);
+    }
+
+    function addLiveNote(input, syncRemote = true) {
+      const text = typeof input === 'string' ? input : String(input?.text || '');
+      const clean = text.trim();
+      if (!clean) return false;
+      const source = (typeof input === 'object' && input?.source) ? input.source : 'Manual';
+      const id = (typeof input === 'object' && input?.id) ? input.id : `note_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+      const createdAt = (typeof input === 'object' && input?.createdAt) ? input.createdAt : new Date().toISOString();
+
+      if (liveNotesDeletedIds.has(id)) return false;
+      if (liveNotes.some(x => x.id === id)) return false;
+      if (liveNotes[0] && liveNotes[0].text === text) return false;
+
+      liveNotes.unshift({ id, text, source, createdAt });
+      if (liveNotes.length > 200) liveNotes = liveNotes.slice(0, 200);
+      saveLiveNotesStorage();
+      renderLiveNotesList();
+      if (syncRemote) {
+        sendWsNotesControl({ type: 'add_live_note', note: liveNotes[0] });
+        scheduleLiveNotesGistSync();
+      }
+      return true;
+    }
+
+    function applyRemoteLiveNotes(remoteState) {
+      if (!remoteState || typeof remoteState !== 'object') return;
+      const remoteCleared = Number(remoteState.clearedAt || 0);
+      if (remoteCleared > liveNotesClearedAt) {
+        liveNotesClearedAt = remoteCleared;
+        liveNotes = liveNotes.filter(n => Date.parse(n.createdAt || 0) > liveNotesClearedAt);
+      }
+      const arr = Array.isArray(remoteState.notes) ? remoteState.notes : [];
+      let changed = false;
+      for (let i = arr.length - 1; i >= 0; i--) {
+        const n = arr[i];
+        if (!n || !n.id || !n.text) continue;
+        if (liveNotesDeletedIds.has(n.id)) continue;
+        const ts = n.createdAt ? Date.parse(n.createdAt) : 0;
+        if (liveNotesClearedAt && ts && ts <= liveNotesClearedAt) continue;
+        if (!liveNotes.some(x => x.id === n.id) && !(liveNotes[0] && liveNotes[0].text === n.text)) {
+          liveNotes.unshift(n);
+          changed = true;
+        }
+      }
+      if (changed) {
+        liveNotes.sort((a, b) => Date.parse(b.createdAt || 0) - Date.parse(a.createdAt || 0));
+        if (liveNotes.length > 200) liveNotes = liveNotes.slice(0, 200);
+        saveLiveNotesStorage();
+        renderLiveNotesList();
+      }
+    }
+
+    notesToggleCaptureBtn.addEventListener('click', () => {
+      liveNotesPaused = !liveNotesPaused;
+      saveLiveNotesStorage();
+      renderLiveNotesCaptureUI();
+      sendWsNotesControl({ type: 'set_notes_paused', paused: liveNotesPaused });
+      scheduleLiveNotesGistSync();
+    });
+
+    notesAddBtn.addEventListener('click', () => {
+      const txt = notesManualInput.value;
+      if (!txt.trim()) return;
+      addLiveNote({ text: txt, source: 'Manual' }, true);
+      notesManualInput.value = '';
+    });
+
+    notesPasteBtn.addEventListener('click', async () => {
+      try {
+        const txt = await navigator.clipboard.readText();
+        if (txt && txt.trim()) addLiveNote({ text: txt, source: 'Clipboard Paste' }, true);
+      } catch {
+        notesManualInput.focus();
+      }
+    });
+
+    notesView.addEventListener('paste', (e) => {
+      if (document.activeElement === notesManualInput || document.activeElement === notesSearchInput) return;
+      const txt = e.clipboardData?.getData('text/plain') || '';
+      if (txt.trim()) {
+        e.preventDefault();
+        addLiveNote({ text: txt, source: 'Ctrl+V Web' }, true);
+      }
+    });
+
+    notesSearchInput.addEventListener('input', renderLiveNotesList);
+
+    notesCopyAllBtn.addEventListener('click', async () => {
+      if (!notesCombinedPreview.value) return;
+      await navigator.clipboard.writeText(notesCombinedPreview.value).catch(() => {});
+      notesCopyAllBtn.textContent = '✅ Copied';
+      setTimeout(() => { notesCopyAllBtn.textContent = '📋 Copy All'; }, 1000);
+    });
+
+    notesDownloadBtn.addEventListener('click', () => {
+      if (!notesCombinedPreview.value) return;
+      const blob = new Blob([notesCombinedPreview.value], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `clipboard-notes-${new Date().toISOString().slice(0, 10)}.txt`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+    });
+
+    notesClearAllBtn.addEventListener('click', () => {
+      if (!confirm('Clear all saved clipboard notes?')) return;
+      liveNotes = [];
+      liveNotesClearedAt = Date.now();
+      saveLiveNotesStorage();
+      renderLiveNotesList();
+      sendWsNotesControl({ type: 'clear_live_notes', clearedAt: liveNotesClearedAt });
+      scheduleLiveNotesGistSync();
+    });
+
+    loadLiveNotesStorage();
+    renderLiveNotesList();
 
     loadProjectStorage();
     selectProjectFile(projActivePath, false);
