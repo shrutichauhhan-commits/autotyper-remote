@@ -94,6 +94,7 @@
       border: 1px solid var(--border);
     }
     .status-pill.on { background: rgba(34, 197, 94, 0.16); border-color: var(--green); color: #4ade80; }
+    .status-pill.warn { background: rgba(245, 158, 11, 0.16); border-color: #f59e0b; color: #fbbf24; }
     .status-pill.off { background: rgba(239, 68, 68, 0.14); border-color: rgba(239, 68, 68, 0.45); color: #f87171; }
 
     button {
@@ -799,6 +800,7 @@
         <button type="button" class="lang-pill cpp-pill" id="tgModeSurveyBtn">📋 Survey ON</button>
         <button type="button" class="lang-pill" id="tgModeProjectBtn">🗂️ Project ON</button>
       </div>
+      <span class="status-pill off" id="tgBotStatusPill" title="Telegram Bot Server Status (checks local WS + Gist heartbeat)">● TG Bot: Checking...</span>
       <span class="status-pill off" id="statePill">● Keyboard: OFF</span>
       <button class="btn-red btn-sm" id="quickOffBtn" title="Turn PC Autotyper OFF">⏹️ Stop KB</button>
       <button class="btn-sec btn-sm" id="openSetupBtn">⚙️ API Keys &amp; Setup</button>
@@ -1243,8 +1245,8 @@
       }
       setupModal.classList.remove('open');
       pullRemoteState(true);
-      if (typeof activeTgMode !== 'undefined' && activeTgMode !== 'off') {
-        syncActiveTgMode();
+      if (typeof activeTgMode !== 'undefined') {
+        if (activeTgMode !== 'off') syncActiveTgMode();
         startOrStopBridgePoller();
       }
     });
@@ -4508,15 +4510,91 @@ Respond ONLY with valid JSON:
         const stats = mergeProjectFilesFromScan(inc.files || [], inc.task_summary || '', inc.folders || []);
         const activeF = projFiles.find(x => x.path === projActivePath);
         if (activeF?.content) navigator.clipboard?.writeText(activeF.content).catch(() => {});
-        setProjProgress(null, `📩 Telegram se ${inc.photoCount || 1} IDE photo(s) aayi — ${stats.createdCount} new, ${stats.updatedCount} updated! "🤖 Solve Project" dabao.`);
+        let syncNote = '';
+        if (projAutoGhSync.checked && getKey('token')) {
+          syncNote = await syncProjectToGithubFolder(true);
+        }
+        setProjProgress(null, `📩 Telegram se ${inc.photoCount || 1} IDE photo(s) aayi — ${stats.createdCount} new, ${stats.updatedCount} updated!${syncNote ? ' • ' + syncNote : ''}`);
+      }
+    }
+
+    const tgBotStatusPill = document.getElementById('tgBotStatusPill');
+    let lastTgHeartbeat = null;
+    let tgLocalWs = null;
+    let tgLocalWsConnected = false;
+
+    function renderTgBotStatus() {
+      if (!tgBotStatusPill) return;
+      const hb = lastTgHeartbeat;
+      const ageMs = (hb && hb.lastSeenAt) ? (Date.now() - Date.parse(hb.lastSeenAt)) : Infinity;
+      const freshHb = !!(hb && hb.online && ageMs < 75000);
+
+      if (tgLocalWsConnected || freshHb) {
+        if (hb && hb.pollingConflict) {
+          tgBotStatusPill.textContent = '⚠ TG Bot: 409 Conflict';
+          tgBotStatusPill.className = 'status-pill warn';
+          tgBotStatusPill.title = 'Telegram bot chal raha hai, par koi aur server/instance bhi same token poll kar raha hai (@BotFather me /revoke karo).';
+        } else {
+          const userLabel = hb && hb.botUsername ? ` (@${hb.botUsername})` : '';
+          const viaLabel = tgLocalWsConnected ? 'Local WS + Live' : `Seen ${Math.max(0, Math.round(ageMs / 1000))}s ago`;
+          tgBotStatusPill.textContent = '● TG Bot: Online';
+          tgBotStatusPill.className = 'status-pill on';
+          tgBotStatusPill.title = `Telegram Bot Active${userLabel} • ${viaLabel}`;
+        }
+      } else if (!getKey('token') || !getKey('gist')) {
+        tgBotStatusPill.textContent = '● TG Bot: Setup Needed';
+        tgBotStatusPill.className = 'status-pill off';
+        tgBotStatusPill.title = '⚙️ API Keys & Setup me GitHub Token aur Gist ID daalo.';
+      } else {
+        tgBotStatusPill.textContent = '● TG Bot: Offline';
+        tgBotStatusPill.className = 'status-pill off';
+        tgBotStatusPill.title = 'PC par Start-App.bat ya Start-Remote-Hook.vbs chalu karo (last heartbeat > 75s ago).';
+      }
+    }
+
+    function connectLocalTgWebSocket() {
+      if (tgLocalWs && (tgLocalWs.readyState === WebSocket.OPEN || tgLocalWs.readyState === WebSocket.CONNECTING)) return;
+      try {
+        const ws = new WebSocket('ws://127.0.0.1:8765');
+        tgLocalWs = ws;
+        ws.onopen = () => {
+          tgLocalWsConnected = true;
+          renderTgBotStatus();
+        };
+        ws.onmessage = async (ev) => {
+          try {
+            const msg = JSON.parse(ev.data);
+            if (msg.type === 'tg_heartbeat') {
+              lastTgHeartbeat = msg;
+              renderTgBotStatus();
+            } else if (msg.type === 'status' && msg.connected) {
+              tgLocalWsConnected = true;
+              renderTgBotStatus();
+            } else if (msg.type === 'arena_incoming_batch' && msg.payload) {
+              await handleIncomingTelegramBatch(msg.payload);
+            }
+          } catch {}
+        };
+        ws.onclose = () => {
+          tgLocalWsConnected = false;
+          tgLocalWs = null;
+          renderTgBotStatus();
+        };
+        ws.onerror = () => {
+          tgLocalWsConnected = false;
+        };
+      } catch {
+        tgLocalWsConnected = false;
       }
     }
 
     async function pollTelegramBridgeIncoming() {
-      if (activeTgMode === 'off') return;
       const token = getKey('token');
       const gistId = getKey('gist');
-      if (!token || !gistId) return;
+      if (!token || !gistId) {
+        renderTgBotStatus();
+        return;
+      }
       try {
         const headers = {
           'Authorization': `token ${token}`,
@@ -4524,11 +4602,22 @@ Respond ONLY with valid JSON:
         };
         if (bridgeGistEtag) headers['If-None-Match'] = bridgeGistEtag;
         const res = await fetch(`https://api.github.com/gists/${gistId}`, { headers });
-        if (res.status === 304) return;
+        if (res.status === 304) {
+          renderTgBotStatus();
+          return;
+        }
         if (!res.ok) return;
         const newEtag = res.headers.get('ETag');
         if (newEtag) bridgeGistEtag = newEtag;
         const data = await res.json();
+
+        const hbObj = data.files && data.files['tg-heartbeat.json'];
+        if (hbObj && hbObj.content) {
+          try { lastTgHeartbeat = JSON.parse(hbObj.content); } catch {}
+        }
+        renderTgBotStatus();
+
+        if (activeTgMode === 'off') return;
         const fileObj = data.files && data.files['arena-incoming.json'];
         if (!fileObj || !fileObj.content) return;
         const inc = JSON.parse(fileObj.content);
@@ -4550,9 +4639,13 @@ Respond ONLY with valid JSON:
         clearInterval(bridgePollTimer);
         bridgePollTimer = null;
       }
-      if (activeTgMode !== 'off' && getKey('token') && getKey('gist')) {
+      connectLocalTgWebSocket();
+      if (getKey('token') && getKey('gist')) {
         pollTelegramBridgeIncoming();
-        bridgePollTimer = setInterval(pollTelegramBridgeIncoming, 2500);
+        const intervalMs = activeTgMode !== 'off' ? 2500 : 9000;
+        bridgePollTimer = setInterval(pollTelegramBridgeIncoming, intervalMs);
+      } else {
+        renderTgBotStatus();
       }
     }
 
@@ -4568,10 +4661,15 @@ Respond ONLY with valid JSON:
     loadProjectStorage();
     selectProjectFile(projActivePath, false);
     renderTgModeUI();
+    renderTgBotStatus();
     if (activeTgMode !== 'off') {
       syncActiveTgMode();
-      startOrStopBridgePoller();
     }
+    startOrStopBridgePoller();
+    setInterval(() => {
+      renderTgBotStatus();
+      connectLocalTgWebSocket();
+    }, 10000);
   </script>
 </body>
 </html>
