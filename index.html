@@ -956,7 +956,9 @@
             <span>3. Detected Project Files (<span id="projFileCount">0</span>)</span>
             <div style="display:flex; gap:5px; flex-wrap:wrap;">
               <button class="btn-sec btn-sm" id="projAddFileBtn" type="button" style="padding:2px 7px; font-size:11px;">+ File</button>
-              <button class="btn-green btn-sm" id="projExportDiskBtn" type="button" style="padding:2px 7px; font-size:11px;" title="PC ke kisi folder me real files save karo">📂 Save to Folder</button>
+              <button class="btn-gold btn-sm" id="projDownloadZipBtn" type="button" style="padding:2px 7px; font-size:11px;" title="Saari files & folders ki real .zip download karo">📦 Download .ZIP</button>
+              <button class="btn-primary btn-sm" id="projPushGithubBtn" type="button" style="padding:2px 7px; font-size:11px;" title="Private GitHub repo banakar sabhi files upload karo">🐙 GitHub Repo</button>
+              <button class="btn-green btn-sm" id="projExportDiskBtn" type="button" style="padding:2px 7px; font-size:11px;" title="PC ke kisi folder me real files save karo">📂 Save Folder</button>
               <button class="btn-red btn-sm" id="projClearProjBtn" type="button" style="padding:2px 7px; font-size:11px;">🧹 Reset</button>
             </div>
           </div>
@@ -3460,7 +3462,7 @@ Respond ONLY with valid JSON:
     }
 
     function isIgnoredBuildJunk(p) {
-      return /(?:^|\/)_?build\/CMakeFiles\//i.test(p) || /(?:^|\/)(?:CMakeCache\.txt|cmake_install\.cmake|Makefile)$/i.test(p);
+      return /(?:^|\/)_?build\/CMakeFiles\//i.test(p);
     }
 
     function setProjProgress(pct, msg) {
@@ -3765,6 +3767,168 @@ Respond ONLY with valid JSON:
 
     document.getElementById('projSendFileBtn').addEventListener('click', () => {
       if (projFileContent.value.trim()) pushKeyboardState(true, projFileContent.value);
+    });
+
+    // Pure-JS Standard PKZIP (Store + CRC32) Builder — zero external libs
+    const CRC32_TABLE = (() => {
+      const t = new Uint32Array(256);
+      for (let i = 0; i < 256; i++) {
+        let c = i;
+        for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+        t[i] = c >>> 0;
+      }
+      return t;
+    })();
+
+    function crc32Bytes(u8) {
+      let c = 0xFFFFFFFF;
+      for (let i = 0; i < u8.length; i++) c = CRC32_TABLE[(c ^ u8[i]) & 0xFF] ^ (c >>> 8);
+      return (c ^ 0xFFFFFFFF) >>> 0;
+    }
+
+    function buildZipBlob(files) {
+      const enc = new TextEncoder();
+      const localParts = [];
+      const centralParts = [];
+      let offset = 0;
+
+      const u16 = (v) => new Uint8Array([v & 0xFF, (v >>> 8) & 0xFF]);
+      const u32 = (v) => new Uint8Array([v & 0xFF, (v >>> 8) & 0xFF, (v >>> 16) & 0xFF, (v >>> 24) & 0xFF]);
+
+      for (const f of files) {
+        const cleanPath = normalizeProjectPath(f.path);
+        if (!cleanPath) continue;
+        const nameBytes = enc.encode(cleanPath);
+        const dataBytes = enc.encode(f.content || '');
+        const crc = crc32Bytes(dataBytes);
+        const size = dataBytes.length;
+
+        const lh = new Uint8Array(30 + nameBytes.length);
+        const lv = new DataView(lh.buffer);
+        lv.setUint32(0, 0x04034b50, true);
+        lv.setUint16(4, 20, true);
+        lv.setUint16(6, 0x0800, true); // UTF-8 flag
+        lv.setUint16(8, 0, true);      // Store
+        lv.setUint32(14, crc, true);
+        lv.setUint32(18, size, true);
+        lv.setUint32(22, size, true);
+        lv.setUint16(26, nameBytes.length, true);
+        lh.set(nameBytes, 30);
+
+        localParts.push(lh, dataBytes);
+
+        const ch = new Uint8Array(46 + nameBytes.length);
+        const cv = new DataView(ch.buffer);
+        cv.setUint32(0, 0x02014b50, true);
+        cv.setUint16(4, 20, true);
+        cv.setUint16(6, 20, true);
+        cv.setUint16(8, 0x0800, true);
+        cv.setUint16(10, 0, true);
+        cv.setUint32(16, crc, true);
+        cv.setUint32(20, size, true);
+        cv.setUint32(24, size, true);
+        cv.setUint16(28, nameBytes.length, true);
+        cv.setUint32(42, offset, true);
+        ch.set(nameBytes, 46);
+
+        centralParts.push(ch);
+        offset += lh.length + dataBytes.length;
+      }
+
+      const centralSize = centralParts.reduce((a, b) => a + b.length, 0);
+      const eocd = new Uint8Array(22);
+      const ev = new DataView(eocd.buffer);
+      ev.setUint32(0, 0x06054b50, true);
+      ev.setUint16(8, centralParts.length, true);
+      ev.setUint16(10, centralParts.length, true);
+      ev.setUint32(12, centralSize, true);
+      ev.setUint32(16, offset, true);
+
+      return new Blob([...localParts, ...centralParts, eocd], { type: 'application/zip' });
+    }
+
+    document.getElementById('projDownloadZipBtn').addEventListener('click', () => {
+      if (projFiles.length === 0) {
+        setProjProgress(null, '⚠️ ZIP banane ke liye pehle screenshot scan karo ya files add karo!');
+        return;
+      }
+      const blob = buildZipBlob(projFiles);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `cloned-project-${new Date().toISOString().slice(0, 10)}.zip`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+      setProjProgress(null, `📦 Downloaded ZIP (${projFiles.length} files & folders ready to extract)!`);
+    });
+
+    document.getElementById('projPushGithubBtn').addEventListener('click', async () => {
+      const token = getKey('token');
+      if (!token) {
+        setupModal.classList.add('open');
+        setProjProgress(null, '⚠️ GitHub repo banane ke liye ⚙️ Setup me GitHub Token daalo!');
+        return;
+      }
+      if (projFiles.length === 0) {
+        setProjProgress(null, '⚠️ GitHub par push karne ke liye pehle files scan karo!');
+        return;
+      }
+      const defaultName = `cloned-project-${Date.now().toString().slice(-5)}`;
+      const repoName = (prompt('GitHub Repo Name (private repo banega):', defaultName) || '').trim();
+      if (!repoName) return;
+
+      const btn = document.getElementById('projPushGithubBtn');
+      btn.disabled = true;
+      setProjProgress(20, `🐙 Creating private GitHub repo "${repoName}"...`);
+      try {
+        const hdrs = {
+          'Authorization': `token ${token}`,
+          'Accept': 'application/vnd.github.v3+json',
+          'Content-Type': 'application/json'
+        };
+        const uRes = await fetch('https://api.github.com/user', { headers: hdrs });
+        const user = await uRes.json();
+        if (!uRes.ok || !user.login) throw new Error(user.message || 'GitHub auth failed');
+
+        const cRes = await fetch('https://api.github.com/user/repos', {
+          method: 'POST',
+          headers: hdrs,
+          body: JSON.stringify({ name: repoName, private: true, auto_init: false, description: 'Cloned from IDE screenshots' })
+        });
+        const repoData = await cRes.json();
+        if (!cRes.ok && cRes.status !== 422) throw new Error(repoData.message || `HTTP ${cRes.status}`);
+
+        const owner = user.login;
+        let done = 0;
+        for (const f of projFiles) {
+          const p = normalizeProjectPath(f.path);
+          if (!p) continue;
+          const b64 = btoa(unescape(encodeURIComponent(f.content || '')));
+          const getCur = await fetch(`https://api.github.com/repos/${owner}/${repoName}/contents/${p}`, { headers: hdrs });
+          const curJson = getCur.ok ? await getCur.json() : null;
+          const putBody = { message: `Add ${p}`, content: b64 };
+          if (curJson && curJson.sha) putBody.sha = curJson.sha;
+          const putRes = await fetch(`https://api.github.com/repos/${owner}/${repoName}/contents/${p}`, {
+            method: 'PUT',
+            headers: hdrs,
+            body: JSON.stringify(putBody)
+          });
+          if (!putRes.ok) {
+            const errJ = await putRes.json().catch(() => ({}));
+            throw new Error(`${p}: ${errJ.message || putRes.status}`);
+          }
+          done++;
+          setProjProgress(20 + Math.round((done / projFiles.length) * 80), `🐙 Uploading ${done}/${projFiles.length}: ${p}`);
+        }
+        const repoUrl = `https://github.com/${owner}/${repoName}`;
+        setProjProgress(100, `✅ Pushed ${done} files to ${repoUrl}`);
+        alert(`✅ Private GitHub Repo Ready!\n\nRepo: ${repoUrl}\n\n(Ya aap "📦 Download .ZIP" se seedha ZIP download kar sakte ho!)`);
+        setTimeout(() => setProjProgress(null), 2500);
+      } catch (err) {
+        setProjProgress(null, `❌ GitHub Push failed: ${err.message}`);
+      } finally {
+        btn.disabled = false;
+      }
     });
 
     document.getElementById('projExportDiskBtn').addEventListener('click', async () => {
